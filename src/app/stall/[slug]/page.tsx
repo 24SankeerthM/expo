@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { publicUrl } from "@/lib/storage/public-url";
 import type { PriceTier } from "@/lib/validation/product";
+import { ShowcaseTabs, type ShowcaseVideo } from "@/components/video-player";
+import { KIND_LABEL, type VideoKind } from "@/lib/video/rules";
 
 type Product = {
   id: string;
@@ -42,6 +44,45 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
     .order("created_at")
     .returns<Product[]>();
 
+  const { data: vids } = await supabase
+    .from("stall_videos")
+    .select(
+      "id, kind, source, storage_key, external_url, poster_key, caption, product_id, created_at",
+    )
+    .eq("stall_id", stall.id)
+    .eq("status", "approved")
+    .order("created_at")
+    .returns<
+      {
+        id: string;
+        kind: VideoKind;
+        source: "upload" | "youtube" | "vimeo";
+        storage_key: string | null;
+        external_url: string | null;
+        poster_key: string | null;
+        caption: string;
+        product_id: string | null;
+      }[]
+    >();
+  const toShow = (v: NonNullable<typeof vids>[number], title: string): ShowcaseVideo => ({
+    id: v.id,
+    source: v.source,
+    storageKey: v.storage_key,
+    externalUrl: v.external_url,
+    posterKey: v.poster_key,
+    caption: v.caption,
+    title,
+  });
+  const byKind = (k: VideoKind) => (vids ?? []).filter((v) => v.kind === k);
+  const pitchV = byKind("pitch")[0];
+  const factoryV = byKind("factory")[0];
+  const demos = byKind("product_demo").map((v) =>
+    toShow(
+      v,
+      `${KIND_LABEL.product_demo}: ${(products ?? []).find((p) => p.id === v.product_id)?.name ?? "Product"}`,
+    ),
+  );
+
   return (
     <main className="mx-auto max-w-4xl px-4 py-8">
       {stall.status === "draft" && (
@@ -59,6 +100,11 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
           <Badge key={c}>{c}</Badge>
         ))}
       </div>
+      <ShowcaseTabs
+        pitch={pitchV ? toShow(pitchV, KIND_LABEL.pitch) : null}
+        factory={factoryV ? toShow(factoryV, KIND_LABEL.factory) : null}
+        demos={demos}
+      />
       {stall.about && <p className="mt-6 whitespace-pre-line">{stall.about}</p>}
 
       <h2 className="mt-10 text-xl font-semibold">Products</h2>

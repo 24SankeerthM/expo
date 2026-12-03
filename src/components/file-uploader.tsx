@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { uploadFile } from "@/lib/upload-client";
 
 export type Uploaded = { key: string; url: string; name: string };
 
@@ -22,26 +23,8 @@ export function FileUploader({
     setError(null);
     setProgress(0);
     try {
-      const res = await fetch("/api/uploads/presign", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind, contentType: file.type, size: file.size }),
-      });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error ?? "Upload not allowed");
-
-      await new Promise<void>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open("PUT", body.uploadUrl);
-        xhr.setRequestHeader("Content-Type", file.type);
-        xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable) setProgress(Math.round((e.loaded / e.total) * 100));
-        };
-        xhr.onload = () => (xhr.status < 300 ? resolve() : reject(new Error("Upload failed")));
-        xhr.onerror = () => reject(new Error("Network error during upload"));
-        xhr.send(file);
-      });
-      onUploaded({ key: body.key, url: body.publicUrl, name: file.name });
+      const r = await uploadFile(file, kind, setProgress);
+      onUploaded({ key: r.key, url: r.publicUrl, name: file.name });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed");
     } finally {

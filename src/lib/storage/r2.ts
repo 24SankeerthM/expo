@@ -1,4 +1,10 @@
-import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { Storage } from "./types";
 
@@ -31,5 +37,26 @@ export function createR2Storage(): Storage {
       return { url: await getSignedUrl(client, cmd, { expiresIn: 300 }) };
     },
     publicUrl: (key) => `${base}/${key}`,
+    async head(key) {
+      try {
+        const r = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
+        return { size: r.ContentLength ?? 0, contentType: r.ContentType ?? "" };
+      } catch {
+        return null;
+      }
+    },
+    async remove(key) {
+      await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+    },
+    async getRange(key, start, length) {
+      const r = await client.send(
+        new GetObjectCommand({
+          Bucket: bucket,
+          Key: key,
+          Range: `bytes=${start}-${start + length - 1}`,
+        }),
+      );
+      return (await r.Body?.transformToByteArray()) ?? new Uint8Array();
+    },
   };
 }

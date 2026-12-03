@@ -45,6 +45,33 @@ describe("validateUpload", () => {
   });
 });
 
+describe("video uploads", () => {
+  it("allows mp4/webm up to the size cap only", () => {
+    expect(validateUpload({ kind: "video", contentType: "video/mp4", size: 1000 })).toEqual({
+      ok: true,
+      ext: "mp4",
+    });
+    expect(validateUpload({ kind: "video", contentType: "video/webm", size: 1000 })).toEqual({
+      ok: true,
+      ext: "webm",
+    });
+    expect(validateUpload({ kind: "video", contentType: "video/quicktime", size: 1000 }).ok).toBe(
+      false,
+    );
+    expect(
+      validateUpload({ kind: "video", contentType: "video/mp4", size: 150 * 1024 * 1024 }).ok,
+    ).toBe(true);
+    expect(
+      validateUpload({ kind: "video", contentType: "video/mp4", size: 150 * 1024 * 1024 + 1 }).ok,
+    ).toBe(false);
+  });
+  it("video keys are valid", () => {
+    expect(keyBelongsTo(U1, makeKey(U1, "mp4"))).toBe(true);
+    expect(isValidKey(makeKey(U1, "webm"))).toBe(true);
+    expect(isValidKey(makeKey(U1, "exe"))).toBe(false);
+  });
+});
+
 describe("storage keys", () => {
   it("round-trips and binds to the user", () => {
     const key = makeKey(U1, "jpg");

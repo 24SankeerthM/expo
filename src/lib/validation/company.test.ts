@@ -22,3 +22,26 @@ describe("companySchema", () => {
     expect(companySchema.safeParse({ legalName: "A", gstin: "", iec: "" }).success).toBe(false);
   });
 });
+
+describe("companySchema factory coordinates", () => {
+  const base = { legalName: "Acme Packaging", gstin: "", iec: "" };
+  it("accepts a pair, or none", () => {
+    expect(
+      companySchema.parse({ ...base, factoryLat: "12.9716", factoryLng: "77.5946" }).factoryLat,
+    ).toBeCloseTo(12.9716);
+    expect(
+      companySchema.parse({ ...base, factoryLat: "", factoryLng: "" }).factoryLat,
+    ).toBeUndefined();
+  });
+  it("rejects half pairs and out-of-range values", () => {
+    expect(companySchema.safeParse({ ...base, factoryLat: "12.9", factoryLng: "" }).success).toBe(
+      false,
+    );
+    expect(companySchema.safeParse({ ...base, factoryLat: "95", factoryLng: "10" }).success).toBe(
+      false,
+    );
+    expect(companySchema.safeParse({ ...base, factoryLat: "10", factoryLng: "190" }).success).toBe(
+      false,
+    );
+  });
+});

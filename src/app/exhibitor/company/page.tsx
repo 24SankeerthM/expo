@@ -7,7 +7,9 @@ async function Content() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("companies")
-    .select("legal_name, city, state, country, gstin, iec, is_manufacturer")
+    .select(
+      "legal_name, city, state, country, gstin, iec, is_manufacturer, factory_lat, factory_lng",
+    )
     .maybeSingle();
   return (
     <div className="mt-6">

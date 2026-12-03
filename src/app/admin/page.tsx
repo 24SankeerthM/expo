@@ -1,10 +1,25 @@
+import Link from "next/link";
 import { Suspense } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DashboardShell } from "../dashboard-shell";
 
 export default function AdminHome() {
   return (
     <Suspense fallback={<p className="p-6">Loading…</p>}>
-      <DashboardShell title="Admin dashboard" />
+      <DashboardShell title="Admin dashboard">
+        <div className="mt-6 grid gap-4 sm:grid-cols-3">
+          <Link href="/admin/moderation">
+            <Card className="hover:bg-muted/50 h-full">
+              <CardHeader>
+                <CardTitle>Video moderation</CardTitle>
+              </CardHeader>
+              <CardContent className="text-muted-foreground text-sm">
+                Approve or reject exhibitor videos.
+              </CardContent>
+            </Card>
+          </Link>
+        </div>
+      </DashboardShell>
     </Suspense>
   );
 }

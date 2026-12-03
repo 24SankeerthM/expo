@@ -39,6 +39,8 @@ export async function saveCompany(_prev: FormState, formData: FormData): Promise
     gstin: c.gstin,
     iec: c.iec,
     is_manufacturer: c.isManufacturer,
+    factory_lat: c.factoryLat ?? null,
+    factory_lng: c.factoryLng ?? null,
   };
   const existing = await myCompanyId(supabase, userId);
   const { error } = existing

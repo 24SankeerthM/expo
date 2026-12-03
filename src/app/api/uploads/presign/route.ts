@@ -6,7 +6,7 @@ import { publicUrl } from "@/lib/storage/public-url";
 import { makeKey, validateUpload } from "@/lib/storage/rules";
 
 const bodySchema = z.object({
-  kind: z.enum(["image", "pdf"]),
+  kind: z.enum(["image", "pdf", "video"]),
   contentType: z.string().max(100),
   size: z.number().int().positive(),
 });

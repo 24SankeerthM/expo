@@ -17,3 +17,9 @@
 - 2026-12-03: Uploads: public R2 bucket, keys `<userId>/<uuid>.<ext>`; presign signs ContentLength. Server actions only accept keys prefixed with the caller's user id. Mock driver writes to ./.uploads (dev only, 404 in production).
 - 2026-12-03: Public company info comes from view `public_company_profiles` (owner-rights view exposing only safe columns) so GSTIN/IEC/plan stay private.
 - 2026-12-03: Plans: only 'free' is active, unlimited products (max_products NULL). 'starter'/'pro' are seeded inactive; a DB trigger enforces max_products when set.
+- 2026-12-03: Phase 3: uploads are a single presigned PUT with progress and 2 automatic retries; R2 multipart resumable upload is deferred (150 MB cap keeps single PUT workable).
+- 2026-12-03: Duration is verified server-side by parsing MP4 `moov/mvhd` and WebM `Info/Duration` from ranged reads of the stored object (no ffprobe). Unreadable files are rejected; the object is deleted on rejection. Limits are also CHECK constraints.
+- 2026-12-03: Exact video GPS is private: column-level SELECT grant excludes lat/lng; owner/admin read via `video_geo()`. Admin queue shows distance to the company's claimed factory coordinates. No automatic rejection yet (matching is later).
+- 2026-12-03: Replacing a pitch/factory video means deleting the current one (partial unique index: one non-rejected per stall). Rejected videos can be re-uploaded.
+- 2026-12-03: YouTube/Vimeo links are normalised to embed URLs (nocookie / player.vimeo.com), enforced by a CHECK constraint, rendered in a sandboxed lazy iframe. Length and GPS are unverifiable for links; they are moderated manually.
+- 2026-12-03: HLS skipped; progressive mp4/webm plus a poster frame captured in the browser.

@@ -55,6 +55,12 @@ async function Content() {
           >
             Manage products
           </Link>
+          <Link
+            className={buttonVariants({ variant: "ghost", size: "sm" })}
+            href="/exhibitor/stall/videos"
+          >
+            Videos
+          </Link>
         </div>
       )}
       <StallForm stall={stall} categories={categories ?? []} companyName={company.legal_name} />

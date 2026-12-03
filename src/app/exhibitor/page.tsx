@@ -19,13 +19,18 @@ const steps = [
     title: "3. Products",
     body: "MOQ, price tiers, specs, images, PDF catalogue.",
   },
+  {
+    href: "/exhibitor/stall/videos",
+    title: "4. Videos",
+    body: "Founder pitch, factory walkthrough, product demos.",
+  },
 ];
 
 export default function ExhibitorHome() {
   return (
     <Suspense fallback={<p className="p-6">Loading…</p>}>
       <DashboardShell title="Exhibitor dashboard">
-        <div className="mt-6 grid gap-4 sm:grid-cols-3">
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((s) => (
             <Link key={s.href} href={s.href}>
               <Card className="hover:bg-muted/50 h-full">

@@ -1,4 +1,6 @@
-export type UploadKind = "image" | "pdf";
+import { MAX_VIDEO_BYTES, VIDEO_TYPES } from "@/lib/video/rules";
+
+export type UploadKind = "image" | "pdf" | "video";
 
 export const IMAGE_TYPES: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -16,13 +18,24 @@ export function validateUpload(input: {
   contentType: string;
   size: number;
 }): UploadCheck {
-  const types = input.kind === "image" ? IMAGE_TYPES : PDF_TYPES;
-  const max = input.kind === "image" ? MAX_IMAGE_BYTES : MAX_PDF_BYTES;
+  const types =
+    input.kind === "image" ? IMAGE_TYPES : input.kind === "video" ? VIDEO_TYPES : PDF_TYPES;
+  const max =
+    input.kind === "image"
+      ? MAX_IMAGE_BYTES
+      : input.kind === "video"
+        ? MAX_VIDEO_BYTES
+        : MAX_PDF_BYTES;
   const ext = types[input.contentType];
   if (!ext) {
     return {
       ok: false,
-      error: input.kind === "image" ? "Use a JPG, PNG or WebP image" : "Use a PDF file",
+      error:
+        input.kind === "image"
+          ? "Use a JPG, PNG or WebP image"
+          : input.kind === "video"
+            ? "Use an MP4 or WebM video"
+            : "Use a PDF file",
     };
   }
   if (!Number.isInteger(input.size) || input.size <= 0) return { ok: false, error: "Empty file" };
@@ -33,7 +46,7 @@ export function validateUpload(input: {
 }
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-const KEY_RE = new RegExp(`^(${UUID})/(${UUID})\\.(jpg|png|webp|pdf)$`);
+const KEY_RE = new RegExp(`^(${UUID})/(${UUID})\\.(jpg|png|webp|pdf|mp4|webm)$`);
 
 /** Keys are `<userId>/<uuid>.<ext>`, so a key proves who it was issued to. */
 export function makeKey(userId: string, ext: string, id: string = crypto.randomUUID()) {

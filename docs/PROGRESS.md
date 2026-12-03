@@ -2,7 +2,7 @@
 
 - [~] Phase 1: Foundation, auth, profiles, companies (code done; live-Supabase checks pending, see below)
 - [~] Phase 2: Stalls, products, uploads (R2 behind storage interface), plans/flags (code done; live checks pending)
-- [ ] Phase 3
+- [~] Phase 3: Video showcase, uploads with server-side checks, moderation (code done; live checks pending)
 - [ ] Phase 4
 - [ ] Phase 5
 - [ ] Phase 6
@@ -40,3 +40,19 @@ Not verified (needs you):
 - Live flows: create company, stall, product, upload image/PDF, publish, view as anonymous visitor.
 - Real R2 upload (needs bucket, CORS allowing PUT from your site, API token). Mock driver is the default.
 - Phases 3 and 4 not started.
+
+## Phase 3 status
+
+Done: migration 0004 (`stall_videos`, duration limits as DB constraints, immutable content, status-transition
+trigger, RLS, GPS hidden behind `video_geo()`, company factory coordinates); MP4/WebM server-side duration reader;
+presigned video upload with progress and retry; client-side length check, consent-gated geolocation, poster capture;
+YouTube/Vimeo link fallback; exhibitor `/exhibitor/stall/videos`; tabbed Pitch/Factory/Products player on the stall
+page; admin `/admin/moderation` queue (shows GPS distance from the registered factory).
+Checks run here: lint, format, typecheck, build clean; 59 Vitest tests pass.
+
+Not verified (needs you):
+
+- Apply migration 0004; run `supabase test db` (pgTAP `rls_videos.test.sql` never run).
+- Live upload of real MP4/WebM files, geolocation prompt, moderation flow, R2 CORS for large PUTs.
+- Subtitle tracks (.vtt) are not implemented; captions are a text line under each video.
+- Phase 4 not started.
