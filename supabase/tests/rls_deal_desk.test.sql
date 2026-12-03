@@ -1,7 +1,7 @@
 -- pgTAP tests for Phase 5: buyer anonymity, RFQ/quote/sample state machines, booking conflicts.
 -- Run with: supabase test db  (needs Supabase CLI + Docker)
 begin;
-select plan(76);
+select plan(71);
 
 -- ---------- fixtures (as superuser) ----------
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -132,7 +132,7 @@ select ok((select unlocked and phone = '+919811111111' and email = 'anil@alpha.e
 select throws_ok($$select public.decide_card_exchange((select id from public.card_exchanges limit 1), true)$$,
   'P0002', null, 'buyer cannot approve their own request');
 
--- ---------- samples: escrow state machine ----------
+-- ---------- samples: checkout (payment and escrow are tested in rls_escrow.test.sql) ----------
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
 insert into public.sample_cart_items (buyer_id, product_id, qty)
   values ('00000000-0000-0000-0000-0000000000b1', 'a5000000-0000-0000-0000-000000000001', 2);
@@ -142,22 +142,15 @@ select is((select status::text from public.sample_orders), 'requested', 'order s
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 select ok((select ship_address is null from public.exhibitor_sample_orders), 'no address before payment');
 select throws_ok($$select public.sample_transition((select id from public.exhibitor_sample_orders), 'paid_in_escrow')$$,
-  '42501', null, 'exhibitor cannot mark an order paid');
+  'P0002', null, 'exhibitor cannot touch a buyer''s sample order');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
+select throws_ok($$select public.sample_transition((select id from public.sample_orders), 'paid_in_escrow')$$,
+  'P0001', 'Payment, dispatch and delivery now go through the escrow order', 'payment no longer bypasses escrow (Phase 8)');
 select throws_ok($$select public.sample_transition((select id from public.sample_orders), 'shipped')$$,
-  '42501', null, 'buyer cannot mark shipped');
-select lives_ok($$select public.sample_transition((select id from public.sample_orders), 'paid_in_escrow')$$, 'buyer pays into (mock) escrow');
-select matches((select escrow_ref from public.sample_orders), '^MOCK-', 'escrow reference is a mock');
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
-select ok((select ship_address like '12 MG Road%' and revealed from public.exhibitor_sample_orders), 'address visible after payment');
-select lives_ok($$select public.sample_transition((select id from public.exhibitor_sample_orders), 'shipped', 'DTDC 123')$$, 'exhibitor ships');
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
-select throws_ok($$select public.sample_transition((select id from public.sample_orders), 'closed')$$,
-  'P0001', null, 'cannot close before receiving');
-select lives_ok($$select public.sample_transition((select id from public.sample_orders), 'received')$$, 'buyer confirms receipt');
-select lives_ok($$select public.sample_transition((select id from public.sample_orders), 'closed')$$, 'buyer closes the order');
+  'P0001', null, 'buyer cannot mark an order shipped');
+select lives_ok($$select public.sample_transition((select id from public.sample_orders), 'cancelled')$$, 'buyer cancels an unpaid order');
 select throws_ok($$select public.sample_transition((select id from public.sample_orders), 'cancelled')$$,
-  'P0001', null, 'closed order cannot be cancelled');
+  'P0001', 'Only an unpaid order can be cancelled', 'cancelled order cannot be cancelled again');
 
 -- ---------- visit booking conflicts ----------
 select lives_ok($$select public.book_visit('c5000000-0000-0000-0000-000000000001', 'factory_audit', public.test_slot(10))$$, 'buyer 1 books 10:00');

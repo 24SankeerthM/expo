@@ -1,11 +1,13 @@
 import { redirect } from "next/navigation";
 import { PageFrame, statusCls } from "@/components/page-frame";
 import { Button } from "@/components/ui/button";
-import { nextSampleActions, type SampleStatus } from "@/lib/deal/states";
+import type { SampleStatus } from "@/lib/deal/states";
 import { formatIst } from "@/lib/expo/status";
 import { companyNameMap } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/server";
 import { orderAction } from "../actions";
+import { startSamplePayment } from "@/app/payments/actions";
+import Link from "next/link";
 
 type Order = {
   id: string;
@@ -17,13 +19,6 @@ type Order = {
   company_id: string;
   sample_order_items: { product_name: string; qty: number }[];
 };
-const ACT: Record<string, [string, string]> = {
-  paid_in_escrow: ["pay", "Pay into escrow (test mode)"],
-  cancelled: ["cancel", "Cancel"],
-  received: ["receive", "Mark received"],
-  closed: ["close", "Close order"],
-};
-
 async function Content() {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
@@ -54,22 +49,28 @@ async function Content() {
           <p className="mt-1">
             {o.sample_order_items.map((i) => `${i.product_name} × ${i.qty}`).join(", ")}
           </p>
-          {o.escrow_ref && (
-            <p className="text-xs">
-              Escrow reference {o.escrow_ref} (mock; real payments arrive in a later phase)
-            </p>
-          )}
           {o.tracking_ref && <p className="text-xs">Tracking: {o.tracking_ref}</p>}
-          <div className="mt-2 flex gap-2">
-            {nextSampleActions(o.status, "buyer").map((to) => (
-              <form key={to} action={orderAction}>
-                <input type="hidden" name="orderId" value={o.id} />
-                <input type="hidden" name="act" value={ACT[to][0]} />
-                <Button size="sm" variant={to === "cancelled" ? "outline" : "default"}>
-                  {ACT[to][1]}
-                </Button>
-              </form>
-            ))}
+          <div className="mt-2 flex flex-wrap gap-2">
+            {o.status === "requested" && (
+              <>
+                <form action={startSamplePayment}>
+                  <input type="hidden" name="sampleId" value={o.id} />
+                  <Button size="sm">Pay into escrow (test mode)</Button>
+                </form>
+                <form action={orderAction}>
+                  <input type="hidden" name="orderId" value={o.id} />
+                  <input type="hidden" name="act" value="cancel" />
+                  <Button size="sm" variant="outline">
+                    Cancel
+                  </Button>
+                </form>
+              </>
+            )}
+            {o.status !== "requested" && o.status !== "cancelled" && (
+              <Link href="/buyer/escrow" className="text-xs underline">
+                Track payment and delivery
+              </Link>
+            )}
           </div>
         </article>
       ))}

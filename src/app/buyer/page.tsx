@@ -78,6 +78,7 @@ async function Home() {
     ["/buyer/rfqs", "My RFQs"],
     ["/buyer/cart", "Sample cart"],
     ["/buyer/orders", "Sample orders"],
+    ["/buyer/escrow", "Escrow payments"],
     ["/buyer/visits", "Visits"],
     ["/buyer/cards", "Visiting cards"],
     ["/buyer/messages", "Messages"],

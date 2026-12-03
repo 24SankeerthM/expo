@@ -37,7 +37,12 @@ const steps = [
   {
     href: "/exhibitor/orders",
     title: "7. Sample orders",
-    body: "Ship paid samples and add tracking.",
+    body: "Paid samples. Dispatch proof and payouts are on the Escrow page.",
+  },
+  {
+    href: "/exhibitor/escrow",
+    title: "7b. Escrow orders",
+    body: "Production status, dispatch video proof, simulated payouts.",
   },
   {
     href: "/exhibitor/visits",

@@ -38,6 +38,16 @@ export default function AdminHome() {
               </CardContent>
             </Card>
           </Link>
+          <Link href="/admin/escrow">
+            <Card className="hover:bg-muted/50 h-full">
+              <CardHeader>
+                <CardTitle>Escrow</CardTitle>
+              </CardHeader>
+              <CardContent className="text-muted-foreground text-sm">
+                Verify dispatch proofs, resolve disputes, ledger.
+              </CardContent>
+            </Card>
+          </Link>
           <Link href="/admin/reports">
             <Card className="hover:bg-muted/50 h-full">
               <CardHeader>

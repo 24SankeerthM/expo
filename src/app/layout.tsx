@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { Suspense } from "react";
 import { IncomingCallsHost } from "@/components/incoming-calls-host";
 import { FlashBanner } from "@/components/flash-banner";
+import { TestModeBanner } from "@/components/test-mode-banner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
+        <TestModeBanner />
         <SiteHeader />
         <Suspense fallback={null}>
           <FlashBanner />

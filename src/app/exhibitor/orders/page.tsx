@@ -1,9 +1,7 @@
 import { redirect } from "next/navigation";
-import { PageFrame, inputCls, statusCls } from "@/components/page-frame";
-import { Button } from "@/components/ui/button";
+import { PageFrame, statusCls } from "@/components/page-frame";
 import { formatIst } from "@/lib/expo/status";
 import { createClient } from "@/lib/supabase/server";
-import { shipOrder } from "../deal-actions";
 
 type Row = {
   id: string;
@@ -51,16 +49,13 @@ async function Content() {
             </p>
           )}
           {o.status === "paid_in_escrow" && (
-            <form action={shipOrder} className="mt-2 flex gap-2">
-              <input type="hidden" name="orderId" value={o.id} />
-              <input
-                name="tracking"
-                placeholder="Courier and tracking number"
-                maxLength={100}
-                className={inputCls + " max-w-xs"}
-              />
-              <Button size="sm">Mark shipped</Button>
-            </form>
+            <p className="mt-1 text-xs">
+              Paid into escrow. Submit your pre-dispatch video and tracking on the{" "}
+              <a href="/exhibitor/escrow" className="underline">
+                escrow page
+              </a>
+              .
+            </p>
           )}
           {o.tracking_ref && <p className="text-xs">Tracking: {o.tracking_ref}</p>}
         </article>

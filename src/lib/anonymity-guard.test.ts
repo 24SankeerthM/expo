@@ -11,6 +11,7 @@ const FORBIDDEN_TABLES = [
   "visit_bookings",
   "sample_orders",
   "card_exchanges",
+  "escrow_orders",
   "conversations",
   "messages",
 ];

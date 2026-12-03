@@ -1,7 +1,12 @@
 import { notify } from "@/lib/notify";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-const TABLE = { rfq: "rfqs", order: "sample_orders", card: "card_exchanges" } as const;
+const TABLE = {
+  rfq: "rfqs",
+  order: "sample_orders",
+  card: "card_exchanges",
+  escrow: "escrow_orders",
+} as const;
 
 /**
  * Notifies the buyer behind an RFQ, sample order or card exchange. The buyer id is resolved here, with
@@ -21,7 +26,14 @@ export async function notifyBuyerOf(
     .maybeSingle();
   if (data) {
     await notify(data.buyer_id as string, {
-      kind: kind === "rfq" ? "quote" : kind === "order" ? "sample" : "card",
+      kind:
+        kind === "rfq"
+          ? "quote"
+          : kind === "order"
+            ? "sample"
+            : kind === "escrow"
+              ? "escrow"
+              : "card",
       title: n.title,
       link: n.link,
       email: true,

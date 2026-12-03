@@ -141,3 +141,10 @@ Checks: lint, format, typecheck, build clean; Vitest covers GSTIN checksum, name
 
 Manual steps: (1) exhibitor opens `/exhibitor/kyb`, enters a checksum-valid GSTIN and the matching registered name: Tier 1. (2) uploads IEC + GST certificates; admin approves in `/admin/kyb/<id>`: Tier 2, Verified badge appears on the stall and in search; the "Verified" filter includes it.
 (3) upload a factory video with GPS; admin clicks Run GPS check, then Approve site review (a reason is required if it is not a match): Tier 3. (4) change the GSTIN as exhibitor: tier drops to 0. (5) admin caps a tier and lifts it; check the audit log.
+
+## Phase 8 status
+
+Done: migration 0010 (escrow orders and state machine trigger, immutable balanced double-entry ledger, holds, simulated payouts, webhook de-dup, dispatch proofs, disputes with evidence, timers); Razorpay TEST checkout (`/buyer/pay/[id]`), `/api/razorpay/webhook` (signature + idempotency), `/api/razorpay/verify`, `/api/cron/escrow`; buyer `/buyer/escrow`, exhibitor `/exhibitor/escrow` (production, video proof, tracking), admin `/admin/escrow` (verify proofs, resolve disputes, ledger totals), `/disputes/[id]`; global Test mode banner; advance payment on accepted quotes.
+Checks: Vitest covers state machine, ledger balance, signatures, webhook idempotency. pgTAP `supabase/tests/rls_escrow.test.sql` (38) and the updated `rls_deal_desk.test.sql` (71) written, NOT run.
+
+Manual steps: (1) apply 0010; set `RAZORPAY_KEY_ID/SECRET/WEBHOOK_SECRET` (test) and `CRON_SECRET`; point a Razorpay test webhook (event payment.captured) at `/api/razorpay/webhook`. Without keys in dev, the pay page offers a simulated payment. (2) Buyer checks out samples, clicks Pay into escrow, pays with test card 4111 1111 1111 1111: order is Funded. (3) Exhibitor opens `/exhibitor/escrow`, marks in production, uploads a video with courier/tracking. (4) Admin verifies at `/admin/escrow`. (5) Buyer confirms delivery and releases; ledger shows a simulated payout. (6) Open a dispute with evidence and resolve it as admin. (7) `curl -X POST -H "Authorization: Bearer $CRON_SECRET" /api/cron/escrow`.

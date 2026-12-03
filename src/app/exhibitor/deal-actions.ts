@@ -70,19 +70,6 @@ export async function withdrawQuote(formData: FormData) {
   return done("/exhibitor/rfqs", error, "Quote withdrawn");
 }
 
-export async function shipOrder(formData: FormData) {
-  const { supabase } = await requireRole("exhibitor");
-  const id = s(formData, "orderId");
-  const { error } = await supabase.rpc("sample_transition", {
-    p_order: id,
-    p_to: "shipped",
-    p_tracking: s(formData, "tracking").slice(0, 100),
-  });
-  if (!error)
-    await notifyBuyerOf("order", id, { title: "Your sample has shipped", link: "/buyer/orders" });
-  return done("/exhibitor/orders", error, "Marked as shipped");
-}
-
 export async function saveVisitSettings(formData: FormData) {
   const { supabase, userId } = await requireRole("exhibitor");
   const p = visitSettingsSchema.safeParse(Object.fromEntries(formData));

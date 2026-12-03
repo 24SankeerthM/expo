@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { PageFrame, statusCls } from "@/components/page-frame";
+import { startAdvance } from "@/app/payments/actions";
 import { Button } from "@/components/ui/button";
 import { canAcceptQuote, type QuoteStatus } from "@/lib/deal/states";
 import { formatIst } from "@/lib/expo/status";
@@ -69,6 +70,21 @@ async function Content() {
                     <span className={statusCls + " ml-2"}>{q.status}</span>
                   </p>
                   {q.terms && <p className="mt-1 whitespace-pre-line">{q.terms}</p>}
+                  {q.status === "accepted" && (
+                    <form action={startAdvance} className="mt-2 flex flex-wrap items-center gap-2">
+                      <input type="hidden" name="quoteId" value={q.id} />
+                      <label className="text-xs">Advance %</label>
+                      <input
+                        name="percent"
+                        type="number"
+                        min={1}
+                        max={100}
+                        defaultValue={30}
+                        className="border-input h-8 w-20 rounded-md border px-2 text-sm"
+                      />
+                      <Button size="sm">Pay advance into escrow (test mode)</Button>
+                    </form>
+                  )}
                   {q.status === "sent" && (
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       {can ? (
