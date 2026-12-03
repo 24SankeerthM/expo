@@ -24,7 +24,6 @@ const users = [
       city: "Pune",
       state: "Maharashtra",
       is_manufacturer: true,
-      kyb_status: "verified",
     },
   },
   {
@@ -36,7 +35,6 @@ const users = [
       city: "Chennai",
       state: "Tamil Nadu",
       is_manufacturer: true,
-      kyb_status: "submitted",
     },
   },
   {
@@ -48,7 +46,6 @@ const users = [
       city: "Surat",
       state: "Gujarat",
       is_manufacturer: false,
-      kyb_status: "pending",
     },
   },
   { email: "buyer1@expo.test", role: "buyer", name: "Asha Buyer" },
@@ -92,11 +89,54 @@ for (const u of users) {
       .from("companies")
       .upsert({ owner_id: id, country: "India", ...u.company }, { onConflict: "owner_id" });
     if (cErr) throw cErr;
+    await seedKyb(id, u);
     await seedStall(id, u);
   }
   console.log(`ok  ${u.role.padEnd(9)} ${u.email}`);
 }
 console.log("Seed complete. All accounts use SEED_PASSWORD.");
+
+// GSTIN check digit (mod 36), same algorithm as public.gstin_valid().
+function gstin14to15(base) {
+  const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  let sum = 0;
+  for (let i = 0; i < 14; i++) {
+    const prod = chars.indexOf(base[i]) * (i % 2 === 0 ? 1 : 2);
+    sum += Math.floor(prod / 36) + (prod % 36);
+  }
+  return base + chars[(36 - (sum % 36)) % 36];
+}
+
+// Gives the demo exhibitors real KYB facts: ex1 reaches tier 2 through the same rules as production, ex2 tier 1.
+async function seedKyb(ownerId, u) {
+  const level = { "exhibitor1@expo.test": 2, "exhibitor2@expo.test": 1 }[u.email] ?? 0;
+  if (!level) return;
+  const gstin = gstin14to15(level === 2 ? "27ABCDE1234F1Z" : "33FGHIJ5678K1Z");
+  const { data: company } = await supabase
+    .from("companies")
+    .select("id")
+    .eq("owner_id", ownerId)
+    .single();
+  const patch = { gstin, gst_registered_name: u.company.legal_name, gstin_check_passed: true };
+  if (level === 2) patch.iec = "AABCR12345";
+  await supabase.from("companies").update(patch).eq("id", company.id);
+  if (level === 2) {
+    await supabase.from("kyb_documents").delete().eq("company_id", company.id);
+    for (const kind of ["gst_certificate", "iec_certificate"]) {
+      await supabase.from("kyb_documents").insert({
+        company_id: company.id,
+        kind,
+        status: "approved",
+        storage_key: `${ownerId}/${crypto.randomUUID()}.pdf`,
+        reviewed_at: new Date().toISOString(),
+      });
+    }
+    await supabase
+      .from("companies")
+      .update({ updated_at: new Date().toISOString() })
+      .eq("id", company.id);
+  }
+}
 
 async function seedStall(ownerId, u) {
   const { data: company } = await supabase

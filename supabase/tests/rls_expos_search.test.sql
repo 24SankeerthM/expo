@@ -10,10 +10,10 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000ad', 'ad@p4.dev', '{"role":"buyer"}');
 update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-0000000000ad';
 
-insert into public.companies (id, owner_id, legal_name, city, is_manufacturer, kyb_status) values
-  ('c1000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 'Alpha Packaging', 'Peenya', true, 'verified'),
-  ('c1000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a2', 'Beta Traders', 'Surat', false, 'pending'),
-  ('c1000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-0000000000a3', 'Gamma Draft', 'Pune', true, 'pending');
+insert into public.companies (id, owner_id, legal_name, city, is_manufacturer, kyb_status, kyb_tier) values
+  ('c1000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 'Alpha Packaging', 'Peenya', true, 'verified', 2),
+  ('c1000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a2', 'Beta Traders', 'Surat', false, 'pending', 0),
+  ('c1000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-0000000000a3', 'Gamma Draft', 'Pune', true, 'pending', 0);
 insert into public.stalls (id, company_id, slug, tagline, categories, export_ready, status) values
   ('d1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'alpha', 'Boxes and cartons', '{packaging}', true, 'published'),
   ('d1000000-0000-0000-0000-000000000002', 'c1000000-0000-0000-0000-000000000002', 'beta', 'Industrial presses', '{machinery}', false, 'published'),

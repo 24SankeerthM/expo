@@ -131,3 +131,13 @@ pgTAP `supabase/tests/rls_calls_abuse.test.sql` (41 assertions) written, NOT run
 Manual steps: (1) exhibitor toggles Go Live; buyer sees Call now on the stall and clicks it; exhibitor sees the popup, accepts, both land in the thread with the Jitsi room.
 (2) Let a call ring 45s: the buyer sees "did not answer" and the exhibitor has a missed record. (3) Block, unblock and report from a thread; admin resolves at `/admin/reports`.
 (4) Buyer ticks the WhatsApp box on `/buyer/profile`; the exhibitor thread shows the wa.me link; untick and it disappears. (5) Accept a quote and open Messages: the chat exists.
+
+## Phase 7 status
+
+Done: migration 0009 (GSTIN checksum in SQL, derived tiers 0-3, documents, GSTIN checks, GPS checks, append-only audit log, `app_settings` radius, public view + `search_stalls` with tier/business type/export-verified);
+`/exhibitor/kyb` (identifiers, GSTIN check, document upload); admin `/admin/kyb` queue and `/admin/kyb/[id]` console (document viewer, approve/reject with reason, business type, GPS check, site review, tier cap, audit log);
+badges on stalls, cards and search results; verified filter; provider interfaces with manual implementations and paid-API stubs; seed gives demo exhibitors real tiers.
+Checks: lint, format, typecheck, build clean; Vitest covers GSTIN checksum, name matching, tier transitions, badges, GPS distance, providers, schemas. pgTAP `supabase/tests/rls_kyb.test.sql` (61 assertions: tiers, guards, documents, GPS, cap, audit log) written, NOT run.
+
+Manual steps: (1) exhibitor opens `/exhibitor/kyb`, enters a checksum-valid GSTIN and the matching registered name: Tier 1. (2) uploads IEC + GST certificates; admin approves in `/admin/kyb/<id>`: Tier 2, Verified badge appears on the stall and in search; the "Verified" filter includes it.
+(3) upload a factory video with GPS; admin clicks Run GPS check, then Approve site review (a reason is required if it is not a match): Tier 3. (4) change the GSTIN as exhibitor: tier drops to 0. (5) admin caps a tier and lifts it; check the audit log.

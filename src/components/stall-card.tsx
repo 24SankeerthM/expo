@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { KybBadges } from "@/components/kyb-badges";
 
 export type SearchRow = {
   stall_id: string;
@@ -14,6 +15,9 @@ export type SearchRow = {
   min_moq: number | null;
   product_count: number;
   is_live: boolean;
+  kyb_tier?: number;
+  business_type?: string;
+  export_verified?: boolean;
 };
 
 export function StallCard({ s }: { s: SearchRow }) {
@@ -29,13 +33,13 @@ export function StallCard({ s }: { s: SearchRow }) {
       </div>
       {s.tagline && <p className="text-muted-foreground mt-1 line-clamp-2 text-sm">{s.tagline}</p>}
       <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
-        <span className="bg-muted rounded-full px-2 py-0.5">
-          {s.is_manufacturer ? "Manufacturer" : "Trader"}
-        </span>
-        {s.kyb_status === "verified" && (
-          <span className="bg-muted rounded-full px-2 py-0.5">Verified</span>
-        )}
-        {s.export_ready && <span className="bg-muted rounded-full px-2 py-0.5">Export ready</span>}
+        <KybBadges
+          tier={s.kyb_tier ?? 0}
+          businessType={s.business_type ?? "unverified"}
+          claimsManufacturer={s.is_manufacturer}
+          exportReady={s.export_ready}
+          iecVerified={!!s.export_verified}
+        />
         {s.city && <span className="bg-muted rounded-full px-2 py-0.5">{s.city}</span>}
       </div>
       <p className="text-muted-foreground mt-2 text-xs">

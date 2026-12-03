@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { publicUrl } from "@/lib/storage/public-url";
 import type { PriceTier } from "@/lib/validation/product";
 import { ShowcaseTabs, type ShowcaseVideo } from "@/components/video-player";
+import { KybBadges } from "@/components/kyb-badges";
 import { RfqForm } from "@/components/rfq-form";
 import { Button, buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
@@ -39,7 +40,9 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
   // Owners see their draft; everyone else only gets published stalls (RLS).
   const { data: company } = await supabase
     .from("public_company_profiles")
-    .select("legal_name, city, state, country, is_manufacturer, kyb_status")
+    .select(
+      "legal_name, city, state, country, is_manufacturer, kyb_status, kyb_tier, business_type, iec_verified",
+    )
     .eq("id", stall.company_id)
     .maybeSingle();
   const { data: products } = await supabase
@@ -111,9 +114,15 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
       <h1 className="text-3xl font-semibold">{company?.legal_name ?? stall.slug}</h1>
       {stall.tagline && <p className="text-muted-foreground mt-1 text-lg">{stall.tagline}</p>}
       <div className="mt-3 flex flex-wrap gap-2 text-xs">
-        {company && <Badge>{company.is_manufacturer ? "Manufacturer" : "Trader"}</Badge>}
-        {company?.kyb_status === "verified" && <Badge>KYB verified</Badge>}
-        {stall.export_ready && <Badge>Export ready</Badge>}
+        {company && (
+          <KybBadges
+            tier={company.kyb_tier as number}
+            businessType={company.business_type as string}
+            claimsManufacturer={company.is_manufacturer}
+            exportReady={stall.export_ready}
+            iecVerified={!!company.iec_verified}
+          />
+        )}
         {stall.domestic_ready && <Badge>Domestic</Badge>}
         {company?.city && <Badge>{[company.city, company.state].filter(Boolean).join(", ")}</Badge>}
         {stall.categories.map((c: string) => (

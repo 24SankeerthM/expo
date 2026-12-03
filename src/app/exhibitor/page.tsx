@@ -49,6 +49,11 @@ const steps = [
     title: "9. Visiting card",
     body: "Share contact details with approved buyers.",
   },
+  {
+    href: "/exhibitor/kyb",
+    title: "11. Verification",
+    body: "GSTIN, documents and badges (KYB tiers).",
+  },
   { href: "/exhibitor/messages", title: "10. Messages", body: "Chat and video calls with buyers." },
 ];
 
