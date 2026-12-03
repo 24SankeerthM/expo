@@ -13,7 +13,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   if (!auth.user) redirect("/login");
   const { data: conv } = await supabase
     .from("conversations")
-    .select("id, company_id")
+    .select("id, company_id, blocked_by")
     .eq("id", id)
     .maybeSingle();
   if (!conv) notFound();
@@ -49,6 +49,8 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
       messages={messages}
       call={(call as ActiveCall) ?? null}
       callLabel={bp ? formatAlias(bp) : "Buyer"}
+      blocked={!!conv.blocked_by}
+      blockedByMe={conv.blocked_by === auth.user.id}
     />
   );
 }

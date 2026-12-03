@@ -67,3 +67,30 @@ export async function markRead(conversationId: string) {
   const supabase = await createClient();
   await supabase.rpc("mark_conversation_read", { p_conv: conversationId });
 }
+
+export async function blockConversation(formData: FormData) {
+  const { supabase, base } = await who();
+  const id = s(formData, "conversationId");
+  const block = s(formData, "block") !== "0";
+  const { error } = await supabase.rpc("block_conversation", { p_conv: id, p_block: block });
+  return done(
+    `${base}/${id}`,
+    error,
+    block ? "Blocked. No more messages or calls from them." : "Unblocked",
+  );
+}
+
+const REASONS = ["spam", "harassment", "fraud", "inappropriate", "other"];
+
+export async function reportConversation(formData: FormData) {
+  const { supabase, base } = await who();
+  const id = s(formData, "conversationId");
+  const reason = s(formData, "reason");
+  if (!REASONS.includes(reason)) return done(`${base}/${id}`, "Pick a reason");
+  const { error } = await supabase.rpc("report_conversation", {
+    p_conv: id,
+    p_reason: reason,
+    p_details: s(formData, "details").slice(0, 1000),
+  });
+  return done(`${base}/${id}`, error, "Reported to the admins. This conversation is now blocked.");
+}

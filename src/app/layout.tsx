@@ -4,6 +4,7 @@ import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Suspense } from "react";
+import { IncomingCallsHost } from "@/components/incoming-calls-host";
 import { FlashBanner } from "@/components/flash-banner";
 
 const geistSans = Geist({
@@ -28,6 +29,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SiteHeader />
         <Suspense fallback={null}>
           <FlashBanner />
+        </Suspense>
+        <Suspense fallback={null}>
+          <IncomingCallsHost />
         </Suspense>
         <div className="flex-1">{children}</div>
         <SiteFooter />

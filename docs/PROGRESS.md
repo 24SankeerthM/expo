@@ -120,3 +120,14 @@ Manual test steps:
 3. Exhibitor opens `/exhibitor/rfqs` and clicks Message buyer on an RFQ; the buyer answers; the exhibitor now sees the real name.
 4. Either side clicks Start video call; the other gets a notification and sees the embedded room; End call closes it for both.
 5. Buyer withdraws access at `/buyer/privacy`; the exhibitor's thread header goes back to the alias.
+
+### Phase 6 (part 2) status
+
+Done: migration 0008 (accept-quote creates the conversation, `call_requests` with ringing/accepted/declined/missed/cancelled, `request_call`/`answer_call`/`cancel_call`/`expire_calls`,
+block and report with an admin queue, message/conversation/call/report throttles, WhatsApp opt-in exposed through the alias views); Call now button on LIVE stalls, buyer ringing page,
+exhibitor incoming-call popup (Realtime), block/report/WhatsApp controls in threads, `/admin/reports`.
+pgTAP `supabase/tests/rls_calls_abuse.test.sql` (41 assertions) written, NOT run. 134 Vitest tests pass.
+
+Manual steps: (1) exhibitor toggles Go Live; buyer sees Call now on the stall and clicks it; exhibitor sees the popup, accepts, both land in the thread with the Jitsi room.
+(2) Let a call ring 45s: the buyer sees "did not answer" and the exhibitor has a missed record. (3) Block, unblock and report from a thread; admin resolves at `/admin/reports`.
+(4) Buyer ticks the WhatsApp box on `/buyer/profile`; the exhibitor thread shows the wa.me link; untick and it disappears. (5) Accept a quote and open Messages: the chat exists.

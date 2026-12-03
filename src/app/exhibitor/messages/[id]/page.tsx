@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { PageFrame } from "@/components/page-frame";
 import { ThreadView, type ActiveCall, type Msg } from "@/components/thread-view";
+import { waLink } from "@/lib/whatsapp";
 import { createClient } from "@/lib/supabase/server";
 
 async function Content({ params }: { params: Promise<{ id: string }> }) {
@@ -12,7 +13,9 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   // Alias-aware views only: the exhibitor never reads the conversations or messages tables.
   const { data: conv } = await supabase
     .from("exhibitor_conversations")
-    .select("id, buyer_label, revealed, buyer_name, buyer_company, company_id")
+    .select(
+      "id, buyer_label, revealed, buyer_name, buyer_company, company_id, blocked, blocked_by_me, buyer_whatsapp",
+    )
     .eq("id", id)
     .maybeSingle();
   if (!conv) notFound();
@@ -43,6 +46,12 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
       }
       messages={(msgs ?? []) as Msg[]}
       call={(call as ActiveCall) ?? null}
+      blocked={!!conv.blocked}
+      blockedByMe={!!conv.blocked_by_me}
+      whatsappUrl={waLink(
+        conv.buyer_whatsapp as string | null,
+        "Hello from " + ((company?.legal_name as string) ?? "our stall"),
+      )}
       callLabel={(company?.legal_name as string) ?? "Exhibitor"}
     />
   );

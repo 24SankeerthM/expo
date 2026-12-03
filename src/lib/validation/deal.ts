@@ -67,6 +67,7 @@ export const buyerProfileSchema = z.object({
   industry: z.string().trim().max(100).default(""),
   phone,
   contactEmail: optionalEmail,
+  shareWhatsapp: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
 });
 
 export const shippingSchema = z.object({

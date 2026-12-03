@@ -7,6 +7,8 @@ import { ShowcaseTabs, type ShowcaseVideo } from "@/components/video-player";
 import { RfqForm } from "@/components/rfq-form";
 import { Button, buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
+import { requestCall } from "@/app/calls/actions";
+import { isEffectivelyLive } from "@/lib/presence";
 import { startChat } from "@/app/messages/actions";
 import { addToCart, requestCard } from "@/app/buyer/actions";
 import { KIND_LABEL, type VideoKind } from "@/lib/video/rules";
@@ -88,6 +90,12 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
     ),
   );
 
+  const { data: presence } = await supabase
+    .from("stall_presence")
+    .select("is_live_now, last_seen")
+    .eq("stall_id", stall.id)
+    .maybeSingle();
+  const isLive = isEffectivelyLive(presence);
   const { data: auth } = await supabase.auth.getUser();
   let isBuyer = false;
   if (auth.user) {
@@ -123,6 +131,16 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
               >
                 Book a visit
               </Link>
+              {isLive && (
+                <form action={requestCall}>
+                  <input type="hidden" name="stallId" value={stall.id} />
+                  <input type="hidden" name="companyId" value={stall.company_id} />
+                  <input type="hidden" name="back" value={`/stall/${stall.slug}`} />
+                  <Button size="sm" className="bg-green-600 text-white hover:bg-green-700">
+                    Call now (LIVE)
+                  </Button>
+                </form>
+              )}
               <form action={startChat}>
                 <input type="hidden" name="companyId" value={stall.company_id} />
                 <input type="hidden" name="back" value={`/stall/${stall.slug}`} />

@@ -32,6 +32,8 @@ export async function saveBuyerProfile(formData: FormData) {
   const p = buyerProfileSchema.safeParse(Object.fromEntries(formData));
   if (!p.success) return done("/buyer/profile", p.error.issues[0].message);
   const d = p.data;
+  if (d.shareWhatsapp && d.phone.replace(/\D/g, "").length < 7)
+    return done("/buyer/profile", "Add your phone number to share it on WhatsApp");
   const [a, b] = await Promise.all([
     supabase.from("profiles").update({ display_name: d.displayName }).eq("id", userId),
     supabase
@@ -43,6 +45,7 @@ export async function saveBuyerProfile(formData: FormData) {
         industry: d.industry,
         phone: d.phone,
         contact_email: d.contactEmail,
+        share_whatsapp: d.shareWhatsapp,
       })
       .eq("user_id", userId),
   ]);

@@ -35,6 +35,18 @@ async function Content() {
         {f("industry", "Industry (shown in your alias)", bp.industry)}
         {f("phone", "Phone (private)", bp.phone)}
         {f("contactEmail", "Contact email (private)", bp.contact_email)}
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            name="shareWhatsapp"
+            defaultChecked={bp.share_whatsapp}
+            className="mt-1"
+          />
+          <span>
+            Let exhibitors I have chatted with, quoted or booked contact me on WhatsApp (shares my
+            phone number with them). Off by default; you can switch it off any time.
+          </span>
+        </label>
         <Button className="w-fit">Save</Button>
       </form>
     </>
