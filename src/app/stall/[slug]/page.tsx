@@ -7,6 +7,7 @@ import { ShowcaseTabs, type ShowcaseVideo } from "@/components/video-player";
 import { RfqForm } from "@/components/rfq-form";
 import { Button, buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
+import { startChat } from "@/app/messages/actions";
 import { addToCart, requestCard } from "@/app/buyer/actions";
 import { KIND_LABEL, type VideoKind } from "@/lib/video/rules";
 
@@ -122,6 +123,13 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
               >
                 Book a visit
               </Link>
+              <form action={startChat}>
+                <input type="hidden" name="companyId" value={stall.company_id} />
+                <input type="hidden" name="back" value={`/stall/${stall.slug}`} />
+                <Button size="sm" variant="outline">
+                  Message
+                </Button>
+              </form>
               <form action={requestCard}>
                 <input type="hidden" name="companyId" value={stall.company_id} />
                 <input type="hidden" name="slug" value={stall.slug} />

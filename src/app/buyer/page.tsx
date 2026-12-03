@@ -80,6 +80,7 @@ async function Home() {
     ["/buyer/orders", "Sample orders"],
     ["/buyer/visits", "Visits"],
     ["/buyer/cards", "Visiting cards"],
+    ["/buyer/messages", "Messages"],
     ["/buyer/profile", "Profile"],
     ["/buyer/privacy", "Privacy"],
   ];

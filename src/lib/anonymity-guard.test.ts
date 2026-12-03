@@ -11,6 +11,8 @@ const FORBIDDEN_TABLES = [
   "visit_bookings",
   "sample_orders",
   "card_exchanges",
+  "conversations",
+  "messages",
 ];
 
 function walk(dir: string, out: string[] = []): string[] {

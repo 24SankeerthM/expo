@@ -5,7 +5,7 @@
 - [~] Phase 3: Video showcase, uploads with server-side checks, moderation (code done; live checks pending)
 - [~] Phase 4: Expos, pavilions, presence, search (code done; live checks pending)
 - [~] Phase 5: RFQ/quotes, buyer anonymity, sample cart + mock escrow, visit booking, card exchange, notifications (code done; live checks pending)
-- [ ] Phase 6
+- [~] Phase 6: Chat and Jitsi video calls with consent rules (code done; live checks pending)
 - [ ] Phase 7
 - [ ] Phase 8
 - [ ] Phase 9
@@ -98,3 +98,25 @@ Manual test steps:
 5. Buyer adds a sample to the cart, checks out, pays (mock escrow); exhibitor sees the address only now, marks shipped with tracking; buyer marks received, then closes.
 6. Exhibitor sets availability and address at `/exhibitor/visits`; buyer books at `/stall/<slug>/visit`; a second buyer cannot take the same slot; reschedule and cancel from either side; download the .ics.
 7. Buyer clicks Exchange cards; exhibitor approves at `/exhibitor/card`; buyer sees phone and email at `/buyer/cards`.
+
+## Phase 6 status
+
+Done: migration 0007 (conversations, messages, call_sessions, definer functions `start_conversation`/`send_message`/`mark_conversation_read`/`start_call`/`end_call`,
+alias-aware `exhibitor_conversations` and `exhibitor_messages` views, Realtime publication); `/buyer/messages` and `/exhibitor/messages` with threads, unread counts,
+live refresh and an embedded Jitsi call; Message buttons on stalls and RFQ cards; notifications and throttled emails (no message text).
+Checks run here: lint, format, typecheck, build, 130 Vitest tests (Jitsi room/URL helpers, message validation, anonymity guard extended).
+pgTAP `supabase/tests/rls_chat.test.sql` (49 assertions) written, NOT run.
+
+Not verified (needs you):
+
+- Apply migration 0007; run `supabase test db` (Docker). Never executed.
+- Camera and microphone behaviour in the Jitsi iframe, and Realtime delivery, need a live browser test with two accounts.
+- Public meet.jit.si has no auth; set `NEXT_PUBLIC_JITSI_DOMAIN` to your own server later if needed.
+
+Manual test steps:
+
+1. Buyer opens a stall and clicks Message; type a hello. Exhibitor sees it at `/exhibitor/messages` with the alias only.
+2. Exhibitor replies; the buyer's thread updates without reload. Unread badges clear when a thread is opened.
+3. Exhibitor opens `/exhibitor/rfqs` and clicks Message buyer on an RFQ; the buyer answers; the exhibitor now sees the real name.
+4. Either side clicks Start video call; the other gets a notification and sees the embedded room; End call closes it for both.
+5. Buyer withdraws access at `/buyer/privacy`; the exhibitor's thread header goes back to the alias.

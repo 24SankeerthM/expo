@@ -143,3 +143,24 @@ describe("bookingSchema", () => {
     ).toBe(false);
   });
 });
+
+import { messageSchema } from "./deal";
+
+describe("messageSchema", () => {
+  const id = "11111111-1111-4111-8111-111111111111";
+  it("trims and accepts normal text", () => {
+    expect(messageSchema.parse({ conversationId: id, body: "  hello  " }).body).toBe("hello");
+  });
+  it("rejects empty, whitespace-only and oversized bodies", () => {
+    expect(messageSchema.safeParse({ conversationId: id, body: "   " }).success).toBe(false);
+    expect(messageSchema.safeParse({ conversationId: id, body: "a".repeat(2001) }).success).toBe(
+      false,
+    );
+    expect(messageSchema.safeParse({ conversationId: id, body: "a".repeat(2000) }).success).toBe(
+      true,
+    );
+  });
+  it("rejects a bad conversation id", () => {
+    expect(messageSchema.safeParse({ conversationId: "x", body: "hi" }).success).toBe(false);
+  });
+});

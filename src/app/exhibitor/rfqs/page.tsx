@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { formatIst, isoToIstLocal } from "@/lib/expo/status";
 import { publicUrl } from "@/lib/storage/public-url";
 import { createClient } from "@/lib/supabase/server";
+import { startChat } from "@/app/messages/actions";
 import { reviseQuote, sendQuote, withdrawQuote } from "../deal-actions";
 
 type Row = {
@@ -133,6 +134,13 @@ async function Content() {
                 approve a card exchange.
               </p>
             )}
+            <form action={startChat} className="mt-2">
+              <input type="hidden" name="rfqId" value={r.id} />
+              <input type="hidden" name="back" value="/exhibitor/rfqs" />
+              <Button size="sm" variant="outline">
+                Message buyer
+              </Button>
+            </form>
             {r.status === "open" && (
               <form action={sendQuote} className="mt-3 grid gap-2">
                 <input type="hidden" name="rfqId" value={r.id} />

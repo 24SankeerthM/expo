@@ -112,3 +112,12 @@ export const bookingSchema = z.object({
   start: z.string().datetime(),
   notes: z.string().trim().max(500).default(""),
 });
+
+export const messageSchema = z.object({
+  conversationId: z.string().uuid(),
+  body: z
+    .string()
+    .trim()
+    .min(1, "Write a message first")
+    .max(2000, "Messages are limited to 2000 characters"),
+});
