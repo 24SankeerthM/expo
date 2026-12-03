@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { FileUploader } from "@/components/file-uploader";
 import { Button } from "@/components/ui/button";
+import { track } from "@/lib/analytics/client";
 import { sendRfq } from "@/app/buyer/actions";
 
 const cls = "border-input bg-background h-9 w-full rounded-md border px-3 text-sm";
@@ -24,7 +25,13 @@ export function RfqForm({
   const [files, setFiles] = useState<{ key: string; name: string }[]>([]);
   if (!open)
     return (
-      <Button size="sm" onClick={() => setOpen(true)}>
+      <Button
+        size="sm"
+        onClick={() => {
+          track({ kind: "rfq_start", stallId });
+          setOpen(true);
+        }}
+      >
         {label}
       </Button>
     );

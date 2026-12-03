@@ -48,6 +48,46 @@ export default function AdminHome() {
               </CardContent>
             </Card>
           </Link>
+          <Link href="/admin/users">
+            <Card className="hover:bg-muted/50 h-full">
+              <CardHeader>
+                <CardTitle>Users</CardTitle>
+              </CardHeader>
+              <CardContent className="text-muted-foreground text-sm">
+                Accounts and platform numbers.
+              </CardContent>
+            </Card>
+          </Link>
+          <Link href="/admin/companies">
+            <Card className="hover:bg-muted/50 h-full">
+              <CardHeader>
+                <CardTitle>Companies and plans</CardTitle>
+              </CardHeader>
+              <CardContent className="text-muted-foreground text-sm">
+                KYB tier and plan per company.
+              </CardContent>
+            </Card>
+          </Link>
+          <Link href="/admin/flags">
+            <Card className="hover:bg-muted/50 h-full">
+              <CardHeader>
+                <CardTitle>Feature flags</CardTitle>
+              </CardHeader>
+              <CardContent className="text-muted-foreground text-sm">
+                Billing and monetisation switches, action log.
+              </CardContent>
+            </Card>
+          </Link>
+          <Link href="/admin/sponsored">
+            <Card className="hover:bg-muted/50 h-full">
+              <CardHeader>
+                <CardTitle>Sponsored slots</CardTitle>
+              </CardHeader>
+              <CardContent className="text-muted-foreground text-sm">
+                Banners, featured pavilions, pinned pitches.
+              </CardContent>
+            </Card>
+          </Link>
           <Link href="/admin/reports">
             <Card className="hover:bg-muted/50 h-full">
               <CardHeader>

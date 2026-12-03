@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { track } from "@/lib/analytics/client";
 import { publicUrl } from "@/lib/storage/public-url";
 
 export type ShowcaseVideo = {
@@ -14,7 +15,17 @@ export type ShowcaseVideo = {
 };
 
 /** Mounts media only when rendered (active tab), and never preloads video bytes. */
-export function VideoPlayer({ video }: { video: ShowcaseVideo }) {
+export function VideoPlayer({ video, stallId }: { video: ShowcaseVideo; stallId?: string }) {
+  const viewed = useRef(false);
+  const lastT = useRef(0);
+  const pending = useRef(0);
+  const flush = () => {
+    const secs = Math.round(pending.current);
+    if (stallId && secs >= 1)
+      track({ kind: "watch_time", stallId, videoId: video.id, seconds: Math.min(secs, 600) });
+    pending.current = 0;
+  };
+  useEffect(() => flush, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <figure className="grid gap-2">
       <div className="aspect-video w-full overflow-hidden rounded-lg bg-black">
@@ -27,6 +38,21 @@ export function VideoPlayer({ video }: { video: ShowcaseVideo }) {
             src={publicUrl(video.storageKey)}
             className="h-full w-full"
             aria-label={video.title}
+            onPlay={() => {
+              if (stallId && !viewed.current) {
+                viewed.current = true;
+                track({ kind: "video_view", stallId, videoId: video.id });
+              }
+            }}
+            onTimeUpdate={(e) => {
+              const t = e.currentTarget.currentTime;
+              const d = t - lastT.current;
+              lastT.current = t;
+              if (d > 0 && d < 2) pending.current += d; // ignore seeks
+              if (pending.current >= 10) flush();
+            }}
+            onPause={flush}
+            onEnded={flush}
           />
         ) : (
           <iframe
@@ -54,7 +80,9 @@ export function ShowcaseTabs({
   pitch,
   factory,
   demos,
+  stallId,
 }: {
+  stallId?: string;
   pitch: ShowcaseVideo | null;
   factory: ShowcaseVideo | null;
   demos: ShowcaseVideo[];
@@ -90,14 +118,22 @@ export function ShowcaseTabs({
       </div>
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="mt-4">
         {tab === "pitch" &&
-          (pitch ? <VideoPlayer video={pitch} /> : <Empty>No founder pitch yet.</Empty>)}
+          (pitch ? (
+            <VideoPlayer video={pitch} stallId={stallId} />
+          ) : (
+            <Empty>No founder pitch yet.</Empty>
+          ))}
         {tab === "factory" &&
-          (factory ? <VideoPlayer video={factory} /> : <Empty>No factory walkthrough yet.</Empty>)}
+          (factory ? (
+            <VideoPlayer video={factory} stallId={stallId} />
+          ) : (
+            <Empty>No factory walkthrough yet.</Empty>
+          ))}
         {tab === "products" &&
           (demos.length ? (
             <div className="grid gap-6 sm:grid-cols-2">
               {demos.map((d) => (
-                <VideoPlayer key={d.id} video={d} />
+                <VideoPlayer key={d.id} video={d} stallId={stallId} />
               ))}
             </div>
           ) : (

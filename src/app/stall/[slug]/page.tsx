@@ -8,6 +8,7 @@ import { KybBadges } from "@/components/kyb-badges";
 import { RfqForm } from "@/components/rfq-form";
 import { Button, buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
+import { TrackVisit } from "@/components/track-visit";
 import { requestCall } from "@/app/calls/actions";
 import { isEffectivelyLive } from "@/lib/presence";
 import { startChat } from "@/app/messages/actions";
@@ -174,7 +175,9 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
           )}
         </div>
       )}
+      <TrackVisit stallId={stall.id} />
       <ShowcaseTabs
+        stallId={stall.id}
         pitch={pitchV ? toShow(pitchV, KIND_LABEL.pitch) : null}
         factory={factoryV ? toShow(factoryV, KIND_LABEL.factory) : null}
         demos={demos}

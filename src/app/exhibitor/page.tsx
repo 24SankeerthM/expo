@@ -45,6 +45,11 @@ const steps = [
     body: "Production status, dispatch video proof, simulated payouts.",
   },
   {
+    href: "/exhibitor/analytics",
+    title: "8b. Analytics",
+    body: "Views, watch-through and your lead funnel.",
+  },
+  {
     href: "/exhibitor/visits",
     title: "8. Visits",
     body: "Weekly availability, factory address, bookings.",

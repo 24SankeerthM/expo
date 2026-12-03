@@ -1,5 +1,6 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { done, requireRole } from "@/lib/action-helpers";
 import { formatAlias } from "@/lib/deal/states";
@@ -13,6 +14,13 @@ export async function requestCall(formData: FormData) {
   const back = s(formData, "back") || "/buyer";
   const { data, error } = await supabase.rpc("request_call", { p_stall: s(formData, "stallId") });
   if (error) return done(back, error);
+  await supabase.rpc("track_event", {
+    p_kind: "call_start",
+    p_stall: s(formData, "stallId"),
+    p_video: null,
+    p_seconds: 0,
+    p_session: randomBytes(16).toString("hex"),
+  });
   const row = (data as { id: string; conversation_id: string }[])[0];
   // The exhibitor gets a live ring via Realtime; the notification is the fallback (alias only).
   const { data: bp } = await supabase

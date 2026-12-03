@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { SponsoredBanner } from "@/components/sponsored-banner";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -20,6 +22,9 @@ const points = [
 export default function Home() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-12 sm:py-20">
+      <Suspense fallback={null}>
+        <SponsoredBanner />
+      </Suspense>
       <section className="max-w-2xl">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-5xl">
           The B2B expo that happens on video.
