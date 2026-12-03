@@ -12,7 +12,11 @@
     "e2e": "playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "seed": "node --env-file=.env.local scripts/seed.mjs"
+    "seed": "node --env-file=.env.local scripts/seed.mjs",
+    "audit:rls": "node scripts/audit-rls.mjs",
+    "audit:secrets": "node scripts/scan-secrets.mjs",
+    "predeploy": "node scripts/preflight.mjs",
+    "deploy": "node scripts/deploy.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1184.0",

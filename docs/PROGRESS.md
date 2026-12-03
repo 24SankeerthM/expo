@@ -155,3 +155,10 @@ Done: migration 0011 (admin action log, flag helpers, plans/entitlements/company
 Checks: Vitest covers entitlements, flag gating, sponsored windows, tracking schema, funnel maths (14 new). pgTAP `supabase/tests/rls_analytics_plans.test.sql` (26) written, NOT run.
 
 Manual steps: (1) apply 0011. (2) Browse a published stall in a private window, play a video; as the exhibitor open `/exhibitor/analytics` (own visits are not counted). (3) Admin `/admin/flags`: turn on `billing_enabled` and `exhibitor_plans`; a Free exhibitor now sees "not included in your plan" and a 6th product is refused; set Growth at `/admin/companies` and analytics return. Turn both off again. (4) Turn on `sponsored_placements` and create a homepage banner at `/admin/sponsored`; it appears on `/`.
+
+## Phase 10 status
+
+Done: security review (`docs/SECURITY.md`, one high-severity finding fixed: buyer-id helper functions), headers/CSP, rate limits on presign/verify/track, JSON logging + `onRequestError` + error page + `/api/health`, SEO (sitemap, robots, per-stall metadata and OpenGraph, JSON-LD), compliance draft pages and footer links, performance indexes, `scripts/audit-rls.mjs`, `scripts/scan-secrets.mjs`, `npm run predeploy` / `npm run deploy`, `docs/PRODUCTION.md`, five Playwright journeys (`e2e/journeys.spec.ts`), `docs/TEST_REPORT.md`.
+Lighthouse (local production build, mobile emulation, home page): performance 86, accessibility 100, best practices 100, SEO 100. The performance target of 90 was NOT met on home; stall and marketplace were not measured.
+
+Manual steps: see `docs/PRODUCTION.md` (setup checklist and post-deploy smoke test) and the Phase 8/9 steps above.

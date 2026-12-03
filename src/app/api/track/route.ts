@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import { trackSchema } from "@/lib/analytics/events";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
 /** Privacy-safe event intake. No account id, IP or user agent is stored; the database validates and throttles. */
 export async function POST(req: Request) {
+  if (!rateLimit(`track:${clientIp(req)}`, 120, 60_000))
+    return new NextResponse(null, { status: 429 });
   const raw = await req.text();
   if (raw.length > 2000) return new NextResponse(null, { status: 413 });
   let json: unknown;

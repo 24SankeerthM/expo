@@ -9,7 +9,7 @@ type Row = {
   legal_name: string;
   kyb_tier: number;
   kyb_status: string;
-  company_plans: { plan_code: string }[] | null;
+  plan_key: string;
 };
 
 async function Content() {
@@ -17,11 +17,11 @@ async function Content() {
   const [{ data }, { data: plans }] = await Promise.all([
     supabase
       .from("companies")
-      .select("id, legal_name, kyb_tier, kyb_status, company_plans(plan_code)")
+      .select("id, legal_name, kyb_tier, kyb_status, plan_key")
       .order("created_at", { ascending: false })
       .limit(200)
       .returns<Row[]>(),
-    supabase.from("plans").select("code, name, price_inr_month").order("sort_order"),
+    supabase.from("plans").select("key, name, price_inr_monthly").order("price_inr_monthly"),
   ]);
   return (
     <div className="mt-4 grid gap-2 text-sm">
@@ -41,14 +41,10 @@ async function Content() {
           </div>
           <form action={setPlan} className="flex gap-2">
             <input type="hidden" name="companyId" value={c.id} />
-            <select
-              name="plan"
-              defaultValue={c.company_plans?.[0]?.plan_code ?? "free"}
-              className={inputCls + " w-36"}
-            >
+            <select name="plan" defaultValue={c.plan_key} className={inputCls + " w-36"}>
               {(plans ?? []).map((p) => (
-                <option key={p.code} value={p.code}>
-                  {p.name} (Rs {p.price_inr_month})
+                <option key={p.key} value={p.key}>
+                  {p.name} (Rs {p.price_inr_monthly})
                 </option>
               ))}
             </select>

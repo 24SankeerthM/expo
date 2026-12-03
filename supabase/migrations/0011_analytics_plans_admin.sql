@@ -46,49 +46,32 @@ end;
 $$;
 
 -- ---------- plans and entitlements ----------
-create table public.plans (
-  code text primary key check (code ~ '^[a-z]+$'),
-  name text not null,
-  price_inr_month integer not null check (price_inr_month >= 0),
-  sort_order integer not null default 0
-);
+-- Builds on public.plans and companies.plan_key from migration 0003. 'starter' becomes 'growth' (Rs 2,999); nobody can be on it yet.
+update public.plans set key = 'growth', name = 'Growth' where key = 'starter' and not exists (select 1 from public.companies where plan_key = 'starter');
+insert into public.plans (key, name, price_inr_monthly, max_products, is_active)
+  select 'growth', 'Growth', 2999, 50, false where not exists (select 1 from public.plans where key = 'growth');
+
 create table public.plan_entitlements (
-  plan_code text not null references public.plans (code) on delete cascade,
+  plan_key text not null references public.plans (key) on delete cascade,
   key text not null check (key in ('products_limit', 'analytics', 'verified_badge', 'lead_unlocks_per_month')),
   value integer not null check (value >= -1),   -- -1 = unlimited; booleans are 0/1
-  primary key (plan_code, key)
+  primary key (plan_key, key)
 );
-alter table public.plans enable row level security;
 alter table public.plan_entitlements enable row level security;
-create policy plans_read on public.plans for select to anon, authenticated using (true);
 create policy plan_ent_read on public.plan_entitlements for select to anon, authenticated using (true);
-create policy plans_admin on public.plans for all to authenticated using (public.is_admin()) with check (public.is_admin());
 create policy plan_ent_admin on public.plan_entitlements for all to authenticated using (public.is_admin()) with check (public.is_admin());
-
-insert into public.plans (code, name, price_inr_month, sort_order) values
-  ('free', 'Free', 0, 0), ('growth', 'Growth', 2999, 1), ('pro', 'Pro', 7999, 2);
-insert into public.plan_entitlements (plan_code, key, value) values
+insert into public.plan_entitlements (plan_key, key, value) values
   ('free', 'products_limit', 5), ('free', 'analytics', 0), ('free', 'verified_badge', 0), ('free', 'lead_unlocks_per_month', 0),
   ('growth', 'products_limit', 50), ('growth', 'analytics', 1), ('growth', 'verified_badge', 1), ('growth', 'lead_unlocks_per_month', 10),
   ('pro', 'products_limit', -1), ('pro', 'analytics', 1), ('pro', 'verified_badge', 1), ('pro', 'lead_unlocks_per_month', 50);
-
-create table public.company_plans (
-  company_id uuid primary key references public.companies (id) on delete cascade,
-  plan_code text not null default 'free' references public.plans (code),
-  changed_at timestamptz not null default now()
-);
-alter table public.company_plans enable row level security;
-create policy company_plans_read on public.company_plans for select to authenticated
-  using (public.owns_company(company_id) or public.is_admin());
--- No client writes: a plan changes only through admin_set_plan (and later a verified payment).
 
 -- value for a company; unlimited while billing is off. Returns -1 for unlimited.
 create or replace function public.company_entitlement(p_company uuid, p_key text)
 returns integer language sql stable security definer set search_path = public as $$
   select case when not public.billing_on() then -1
     else coalesce((select pe.value from public.plan_entitlements pe
-                   where pe.key = p_key
-                     and pe.plan_code = coalesce((select plan_code from public.company_plans where company_id = p_company), 'free')), 0)
+                   join public.companies c on c.plan_key = pe.plan_key
+                   where c.id = p_company and pe.key = p_key), 0)
   end;
 $$;
 grant execute on function public.company_entitlement(uuid, text) to authenticated;
@@ -97,31 +80,33 @@ create or replace function public.admin_set_plan(p_company uuid, p_plan text)
 returns void language plpgsql security definer set search_path = public as $$
 begin
   if not public.is_admin() then raise exception 'Admins only' using errcode = '42501'; end if;
-  if not exists (select 1 from public.plans where code = p_plan) then raise exception 'Unknown plan' using errcode = 'P0002'; end if;
-  insert into public.company_plans (company_id, plan_code) values (p_company, p_plan)
-  on conflict (company_id) do update set plan_code = excluded.plan_code, changed_at = now();
+  if not exists (select 1 from public.plans where key = p_plan) then raise exception 'Unknown plan' using errcode = 'P0002'; end if;
+  update public.companies set plan_key = p_plan where id = p_company;
+  if not found then raise exception 'Company not found' using errcode = 'P0002'; end if;
   insert into public.admin_actions (admin_id, action, target, detail)
   values (auth.uid(), 'set_plan', p_company::text, jsonb_build_object('plan', p_plan));
 end;
 $$;
 
--- Products limit, enforced in the database only while plans are switched on.
-create or replace function public.enforce_products_limit()
+-- Product limit: with plans on, the plan entitlement decides; otherwise the legacy plans.max_products cap (NULL = unlimited).
+create or replace function public.enforce_product_limit()
 returns trigger language plpgsql security definer set search_path = public as $$
-declare v_company uuid; v_limit integer;
+declare lim integer; cnt integer; v_company uuid;
 begin
-  if not public.billing_on() then return new; end if;
   select company_id into v_company from public.stalls where id = new.stall_id;
-  v_limit := public.company_entitlement(v_company, 'products_limit');
-  if v_limit >= 0 and (select count(*) from public.products p join public.stalls s on s.id = p.stall_id
-                       where s.company_id = v_company) >= v_limit then
-    raise exception 'Your plan allows % products. Upgrade to add more.', v_limit using errcode = 'P0001';
+  if public.billing_on() then
+    lim := public.company_entitlement(v_company, 'products_limit');
+    if lim < 0 then lim := null; end if;
+  else
+    select p.max_products into lim from public.companies c join public.plans p on p.key = c.plan_key where c.id = v_company;
+  end if;
+  if lim is not null then
+    select count(*) into cnt from public.products pr join public.stalls s on s.id = pr.stall_id where s.company_id = v_company;
+    if cnt >= lim then raise exception 'Product limit reached for your plan' using errcode = 'P0001'; end if;
   end if;
   return new;
 end;
 $$;
-create trigger products_limit before insert on public.products
-  for each row execute function public.enforce_products_limit();
 
 -- ---------- analytics events (no user ids, no IPs) ----------
 create table public.analytics_events (
@@ -271,7 +256,6 @@ begin
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
   revoke all on function public.analytics_guard(uuid) from public, anon, authenticated;
-  revoke all on function public.enforce_products_limit() from public, anon, authenticated;
   revoke all on function public.admin_actions_immutable() from public, anon, authenticated;
 end $$;
 

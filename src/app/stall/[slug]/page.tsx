@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { createPublicClient } from "@/lib/supabase/public";
+import { SITE_NAME, safeJsonLd, siteUrl } from "@/lib/site";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { publicUrl } from "@/lib/storage/public-url";
@@ -175,6 +178,26 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
           )}
         </div>
       )}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: safeJsonLd({
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            name: company?.legal_name,
+            url: `${siteUrl()}/stall/${stall.slug}`,
+            description: stall.tagline || undefined,
+            address: company
+              ? {
+                  "@type": "PostalAddress",
+                  addressLocality: company.city,
+                  addressRegion: company.state,
+                  addressCountry: company.country,
+                }
+              : undefined,
+          }),
+        }}
+      />
       <TrackVisit stallId={stall.id} />
       <ShowcaseTabs
         stallId={stall.id}
@@ -275,6 +298,52 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
 
 function Badge({ children }: { children: React.ReactNode }) {
   return <span className="bg-muted rounded-full px-2.5 py-1">{children}</span>;
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const supabase = createPublicClient();
+  const { data: stall } = await supabase
+    .from("stalls")
+    .select("id, company_id, tagline, about")
+    .eq("slug", slug)
+    .eq("status", "published")
+    .maybeSingle();
+  if (!stall) return { title: "Stall not found", robots: { index: false } };
+  const { data: co } = await supabase
+    .from("public_company_profiles")
+    .select("legal_name, city")
+    .eq("id", stall.company_id)
+    .maybeSingle();
+  const name = co?.legal_name ?? "Exhibitor";
+  const description = (stall.tagline || stall.about || `${name} on ${SITE_NAME}`).slice(0, 200);
+  const { data: poster } = await supabase
+    .from("stall_videos")
+    .select("poster_key")
+    .eq("stall_id", stall.id)
+    .eq("status", "approved")
+    .not("poster_key", "is", null)
+    .limit(1)
+    .maybeSingle();
+  const image = poster?.poster_key ? publicUrl(poster.poster_key) : undefined;
+  return {
+    title: `${name}${co?.city ? `, ${co.city}` : ""} | ${SITE_NAME}`,
+    description,
+    alternates: { canonical: `${siteUrl()}/stall/${slug}` },
+    openGraph: {
+      title: name,
+      description,
+      type: "website",
+      url: `${siteUrl()}/stall/${slug}`,
+      siteName: SITE_NAME,
+      images: image ? [{ url: image }] : undefined,
+    },
+    twitter: { card: image ? "summary_large_image" : "summary", title: name, description },
+  };
 }
 
 export default function StallPage({ params }: { params: Promise<{ slug: string }> }) {

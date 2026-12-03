@@ -1,7 +1,7 @@
 -- pgTAP tests for Phase 8: escrow state machine, funding idempotency, ledger balance, authorisation, disputes, timers.
 -- Run with: supabase test db  (needs Supabase CLI + Docker)
 begin;
-select plan(38);
+select plan(39);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000a1', 'x1@p8.dev', '{"role":"exhibitor"}'),
@@ -40,6 +40,7 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","r
 select is((select count(*)::int from public.escrow_orders), 0, 'exhibitor cannot read escrow_orders');
 select is((select count(*)::int from public.exhibitor_escrow_orders), 1, 'exhibitor sees the order through the alias view');
 select ok((select ship_address is null from public.exhibitor_escrow_orders), 'no shipping address before payment');
+select is(public.escrow_buyer((select id from public.exhibitor_escrow_orders)), null::uuid, 'helper does not leak the buyer id to the exhibitor');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}';
 select is((select count(*)::int from public.exhibitor_escrow_orders), 0, 'other exhibitor sees nothing');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}';

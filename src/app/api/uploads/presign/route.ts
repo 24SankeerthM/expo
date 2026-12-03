@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getStorage } from "@/lib/storage";
 import { publicUrl } from "@/lib/storage/public-url";
+import { rateLimit } from "@/lib/rate-limit";
 import { makeKey, validateUpload } from "@/lib/storage/rules";
 
 const bodySchema = z.object({
@@ -15,6 +16,8 @@ export async function POST(request: Request) {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  if (!rateLimit(`presign:${data.user.id}`, 30, 60_000))
+    return NextResponse.json({ error: "Too many uploads. Wait a minute." }, { status: 429 });
   const { data: profile } = await supabase.from("profiles").select("role").single();
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Bad request" }, { status: 400 });
