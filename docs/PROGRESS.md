@@ -3,7 +3,7 @@
 - [~] Phase 1: Foundation, auth, profiles, companies (code done; live-Supabase checks pending, see below)
 - [~] Phase 2: Stalls, products, uploads (R2 behind storage interface), plans/flags (code done; live checks pending)
 - [~] Phase 3: Video showcase, uploads with server-side checks, moderation (code done; live checks pending)
-- [ ] Phase 4
+- [~] Phase 4: Expos, pavilions, presence, search (code done; live checks pending)
 - [ ] Phase 5
 - [ ] Phase 6
 - [ ] Phase 7
@@ -56,3 +56,19 @@ Not verified (needs you):
 - Live upload of real MP4/WebM files, geolocation prompt, moderation flow, R2 CORS for large PUTs.
 - Subtitle tracks (.vtt) are not implemented; captions are a text line under each video.
 - Phase 4 not started.
+
+## Phase 4 status
+
+Done: migration 0005 (expos with time-derived status, pavilions, expo_stalls applications with composite FK to same-expo pavilions,
+stall_presence in the Realtime publication with a 5-minute heartbeat TTL, `search_stalls()` full-text + trigram + filters,
+`stall_rank_score()` with a paid-boost TODO, nullable sponsor/feature/boost fields guarded from owners); admin `/admin/expos`
+(create, pavilions, approve applications, assign stalls); exhibitor `/exhibitor/expos` and Go Live toggle with heartbeat;
+buyer home (expo hero, featured pavilions, LIVE NOW rail via Realtime, vertical pitch feed, marketplace preview);
+public `/marketplace` and `/expo/[slug]`; seed expos.
+Checks run here: lint, format, typecheck, build clean; 78+ Vitest tests (expo status/IST, presence TTL, search params).
+
+Not verified (needs you):
+
+- Apply migration 0005; run `supabase test db` (`rls_expos_search.test.sql` never run).
+- Realtime requires the `supabase_realtime` publication (the migration adds the table if the publication exists).
+- Optional: schedule `sync_expo_status()` / `expire_presence()` with pg_cron (commented in the migration); the app also calls them lazily.

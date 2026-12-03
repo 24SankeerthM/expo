@@ -24,6 +24,11 @@ const steps = [
     title: "4. Videos",
     body: "Founder pitch, factory walkthrough, product demos.",
   },
+  {
+    href: "/exhibitor/expos",
+    title: "5. Expos",
+    body: "Apply to scheduled expos and pavilions.",
+  },
 ];
 
 export default function ExhibitorHome() {

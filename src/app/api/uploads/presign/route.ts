@@ -16,12 +16,13 @@ export async function POST(request: Request) {
   const { data } = await supabase.auth.getUser();
   if (!data.user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const { data: profile } = await supabase.from("profiles").select("role").single();
-  if (profile?.role !== "exhibitor") {
-    return NextResponse.json({ error: "Only exhibitors can upload" }, { status: 403 });
-  }
-
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Bad request" }, { status: 400 });
+
+  // Exhibitors upload anything; admins only banner images.
+  const role = profile?.role;
+  const allowed = role === "exhibitor" || (role === "admin" && parsed.data.kind === "image");
+  if (!allowed) return NextResponse.json({ error: "Not allowed to upload" }, { status: 403 });
 
   const check = validateUpload(parsed.data);
   if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 });

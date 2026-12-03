@@ -23,3 +23,8 @@
 - 2026-12-03: Replacing a pitch/factory video means deleting the current one (partial unique index: one non-rejected per stall). Rejected videos can be re-uploaded.
 - 2026-12-03: YouTube/Vimeo links are normalised to embed URLs (nocookie / player.vimeo.com), enforced by a CHECK constraint, rendered in a sandboxed lazy iframe. Length and GPS are unverifiable for links; they are moderated manually.
 - 2026-12-03: HLS skipped; progressive mp4/webm plus a poster frame captured in the browser.
+- 2026-12-03: Phase 4: expo status is derived by a BEFORE trigger from starts_at/ends_at (never typed); `sync_expo_status()` re-evaluates rows lazily from page loads (pg_cron optional). Dates are entered in IST.
+- 2026-12-03: Presence is effective only while `last_seen` is within 5 minutes (`presence_is_live`); the client heartbeats every 60s; nothing is pushed when a heartbeat just stops, so the rail re-checks every 30s.
+- 2026-12-03: Search is one SQL function (`search_stalls`) computing tsvector at query time (simple config) + trigram/ILIKE; fine for early scale, denormalise to a stored tsvector later. It runs as the caller so RLS applies and reads companies via the safe public view.
+- 2026-12-03: Ranking = text rank + 0.5 live + 0.3 verified. Paid boosts are deliberately NOT applied (TODO in `stall_rank_score`); `boost_*` columns are admin-only.
+- 2026-12-03: Admins may upload images (expo banners) via the presign API; exhibitors may upload all kinds.

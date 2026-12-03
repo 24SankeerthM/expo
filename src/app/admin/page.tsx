@@ -18,6 +18,16 @@ export default function AdminHome() {
               </CardContent>
             </Card>
           </Link>
+          <Link href="/admin/expos">
+            <Card className="hover:bg-muted/50 h-full">
+              <CardHeader>
+                <CardTitle>Expos</CardTitle>
+              </CardHeader>
+              <CardContent className="text-muted-foreground text-sm">
+                Create expos and pavilions, approve applications.
+              </CardContent>
+            </Card>
+          </Link>
         </div>
       </DashboardShell>
     </Suspense>

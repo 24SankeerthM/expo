@@ -4,6 +4,8 @@ import { DashboardShell } from "@/app/dashboard-shell";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
 import { setPublished } from "../actions";
+import { isEffectivelyLive } from "@/lib/presence";
+import { GoLive } from "../go-live";
 import { StallForm } from "./stall-form";
 
 async function Content() {
@@ -22,12 +24,25 @@ async function Content() {
   }
   const { data: stall } = await supabase
     .from("stalls")
-    .select("slug, tagline, about, categories, capacity, export_ready, domestic_ready, status")
+    .select("id, slug, tagline, about, categories, capacity, export_ready, domestic_ready, status")
     .eq("company_id", company.id)
     .maybeSingle();
   const { data: categories } = await supabase.from("categories").select("slug, name").order("name");
+  const { data: presence } = stall
+    ? await supabase
+        .from("stall_presence")
+        .select("is_live_now, last_seen")
+        .eq("stall_id", stall!.id)
+        .maybeSingle()
+    : { data: null };
   return (
     <div className="mt-6 grid gap-8">
+      {stall && (
+        <GoLive
+          initialLive={isEffectivelyLive(presence)}
+          canGoLive={stall.status === "published"}
+        />
+      )}
       {stall && (
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm">

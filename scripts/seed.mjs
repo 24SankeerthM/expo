@@ -151,3 +151,99 @@ async function seedStall(ownerId, u) {
     if (pErr) throw pErr;
   }
 }
+
+// ---- Phase 4: expos, pavilions, placements, one live stall ----
+async function seedExpos() {
+  const day = 24 * 3600 * 1000;
+  const now = Date.now();
+  const defs = [
+    {
+      slug: "packaging-machinery-expo",
+      title: "Packaging & Machinery Expo",
+      theme: "Packaging",
+      starts: now - day,
+      ends: now + 7 * day,
+      pavilions: ["Packaging", "Machinery"],
+    },
+    {
+      slug: "ev-industrial-components-fair",
+      title: "EV & Industrial Components Fair",
+      theme: "EV",
+      starts: now + 30 * day,
+      ends: now + 33 * day,
+      pavilions: ["EV Components"],
+    },
+  ];
+  const ids = {};
+  for (const d of defs) {
+    const { data: expo, error } = await supabase
+      .from("expos")
+      .upsert(
+        {
+          slug: d.slug,
+          title: d.title,
+          theme: d.theme,
+          starts_at: new Date(d.starts).toISOString(),
+          ends_at: new Date(d.ends).toISOString(),
+        },
+        { onConflict: "slug" },
+      )
+      .select("id")
+      .single();
+    if (error) throw error;
+    for (const [i, name] of d.pavilions.entries()) {
+      const { data: existing } = await supabase
+        .from("pavilions")
+        .select("id")
+        .eq("expo_id", expo.id)
+        .eq("name", name)
+        .maybeSingle();
+      let pid = existing?.id;
+      if (!pid) {
+        const { data: p, error: pe } = await supabase
+          .from("pavilions")
+          .insert({ expo_id: expo.id, name, sort_order: i })
+          .select("id")
+          .single();
+        if (pe) throw pe;
+        pid = p.id;
+      }
+      ids[`${d.slug}:${name}`] = pid;
+    }
+    ids[d.slug] = expo.id;
+  }
+  const place = [
+    ["demo-stall-1", "packaging-machinery-expo", "Packaging"],
+    ["demo-stall-2", "packaging-machinery-expo", "Machinery"],
+  ];
+  for (const [slug, expoSlug, pav] of place) {
+    const { data: stall } = await supabase
+      .from("stalls")
+      .select("id, status")
+      .eq("slug", slug)
+      .maybeSingle();
+    if (!stall || stall.status !== "published") continue;
+    await supabase
+      .from("expo_stalls")
+      .upsert({ expo_id: ids[expoSlug], stall_id: stall.id }, { onConflict: "expo_id,stall_id" });
+    await supabase
+      .from("expo_stalls")
+      .update({ status: "approved", pavilion_id: ids[`${expoSlug}:${pav}`] })
+      .eq("expo_id", ids[expoSlug])
+      .eq("stall_id", stall.id);
+  }
+  const { data: s1 } = await supabase
+    .from("stalls")
+    .select("id")
+    .eq("slug", "demo-stall-1")
+    .maybeSingle();
+  if (s1)
+    await supabase
+      .from("stall_presence")
+      .upsert(
+        { stall_id: s1.id, is_live_now: true, last_seen: new Date().toISOString() },
+        { onConflict: "stall_id" },
+      );
+  console.log("ok  expos, pavilions, placements (demo-stall-1 is live for 5 minutes)");
+}
+await seedExpos();
