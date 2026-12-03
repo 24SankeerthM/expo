@@ -29,6 +29,26 @@ const steps = [
     title: "5. Expos",
     body: "Apply to scheduled expos and pavilions.",
   },
+  {
+    href: "/exhibitor/rfqs",
+    title: "6. RFQ inbox",
+    body: "Quote buyers; identities stay hidden until they accept.",
+  },
+  {
+    href: "/exhibitor/orders",
+    title: "7. Sample orders",
+    body: "Ship paid samples and add tracking.",
+  },
+  {
+    href: "/exhibitor/visits",
+    title: "8. Visits",
+    body: "Weekly availability, factory address, bookings.",
+  },
+  {
+    href: "/exhibitor/card",
+    title: "9. Visiting card",
+    body: "Share contact details with approved buyers.",
+  },
 ];
 
 export default function ExhibitorHome() {

@@ -4,7 +4,7 @@
 - [~] Phase 2: Stalls, products, uploads (R2 behind storage interface), plans/flags (code done; live checks pending)
 - [~] Phase 3: Video showcase, uploads with server-side checks, moderation (code done; live checks pending)
 - [~] Phase 4: Expos, pavilions, presence, search (code done; live checks pending)
-- [ ] Phase 5
+- [~] Phase 5: RFQ/quotes, buyer anonymity, sample cart + mock escrow, visit booking, card exchange, notifications (code done; live checks pending)
 - [ ] Phase 6
 - [ ] Phase 7
 - [ ] Phase 8
@@ -72,3 +72,29 @@ Not verified (needs you):
 - Apply migration 0005; run `supabase test db` (`rls_expos_search.test.sql` never run).
 - Realtime requires the `supabase_realtime` publication (the migration adds the table if the publication exists).
 - Optional: schedule `sync_expo_status()` / `expire_presence()` with pg_cron (commented in the migration); the app also calls them lazily.
+
+## Phase 5 status
+
+Done: migration 0006 (buyer_profiles with alias numbers, `buyer_consents`, RFQs + quotes with state-machine triggers and RPCs,
+sample cart/orders with a mock escrow state machine, visit settings/availability/bookings with GiST double-booking constraints,
+company cards + exchanges, notifications, `exhibitor_*` alias views); buyer pages (`/buyer/profile|rfqs|cart|orders|visits|cards|privacy`,
+RFQ form + sample button on stalls, `/stall/[slug]/visit` slot picker); exhibitor pages (`/exhibitor/rfqs|orders|visits|card`);
+notification bell + `/notifications`; `.ics` download (`/api/visits/[id]/ics`) and emailed invites via Resend; flash messages.
+Checks run here: lint, format, typecheck clean; Vitest covers RFQ/quote/sample state tables, slots, ICS, validation and a static
+anonymity guard. pgTAP `supabase/tests/rls_deal_desk.test.sql` (76 assertions: anonymity, state machines, booking conflicts) written, NOT run.
+
+Not verified (needs you):
+
+- Apply migration 0006; run `supabase test db` (needs Docker). Never executed, so expect to fix small SQL slips.
+- `SUPABASE_SERVICE_ROLE_KEY` (notifications) and optionally `RESEND_API_KEY`/`RESEND_FROM` (email) in `.env.local`.
+- Live flows below. Real payments and escrow are Phase 8; chat/video consent is Phase 6.
+
+Manual test steps:
+
+1. Sign in as a buyer, open `/buyer/profile`, set city and industry: the alias preview appears.
+2. On a published stall click Request quote (qty defaults to MOQ on a product). Sign in as that exhibitor: `/exhibitor/rfqs` shows "Buyer #NNNN, City, Industry" and no name or phone.
+3. Send a quote; the buyer gets an alert. Buyer accepts at `/buyer/rfqs`; the exhibitor now sees name, company, phone, email.
+4. Buyer opens `/buyer/privacy` and withdraws access; the exhibitor is back to the alias.
+5. Buyer adds a sample to the cart, checks out, pays (mock escrow); exhibitor sees the address only now, marks shipped with tracking; buyer marks received, then closes.
+6. Exhibitor sets availability and address at `/exhibitor/visits`; buyer books at `/stall/<slug>/visit`; a second buyer cannot take the same slot; reschedule and cancel from either side; download the .ics.
+7. Buyer clicks Exchange cards; exhibitor approves at `/exhibitor/card`; buyer sees phone and email at `/buyer/cards`.

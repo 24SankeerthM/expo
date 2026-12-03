@@ -4,6 +4,10 @@ import { createClient } from "@/lib/supabase/server";
 import { publicUrl } from "@/lib/storage/public-url";
 import type { PriceTier } from "@/lib/validation/product";
 import { ShowcaseTabs, type ShowcaseVideo } from "@/components/video-player";
+import { RfqForm } from "@/components/rfq-form";
+import { Button, buttonVariants } from "@/components/ui/button";
+import Link from "next/link";
+import { addToCart, requestCard } from "@/app/buyer/actions";
 import { KIND_LABEL, type VideoKind } from "@/lib/video/rules";
 
 type Product = {
@@ -83,6 +87,13 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
     ),
   );
 
+  const { data: auth } = await supabase.auth.getUser();
+  let isBuyer = false;
+  if (auth.user) {
+    const { data: me } = await supabase.from("profiles").select("role").maybeSingle();
+    isBuyer = me?.role === "buyer";
+  }
+
   return (
     <main className="mx-auto max-w-4xl px-4 py-8">
       {stall.status === "draft" && (
@@ -100,6 +111,34 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
           <Badge key={c}>{c}</Badge>
         ))}
       </div>
+      {stall.status === "published" && (
+        <div className="mt-4 flex flex-wrap items-start gap-2">
+          {isBuyer ? (
+            <>
+              <RfqForm stallId={stall.id} slug={stall.slug} defaultQty={1} label="Request quote" />
+              <Link
+                className={buttonVariants({ size: "sm", variant: "outline" })}
+                href={`/stall/${stall.slug}/visit`}
+              >
+                Book a visit
+              </Link>
+              <form action={requestCard}>
+                <input type="hidden" name="companyId" value={stall.company_id} />
+                <input type="hidden" name="slug" value={stall.slug} />
+                <Button size="sm" variant="outline">
+                  Exchange cards
+                </Button>
+              </form>
+            </>
+          ) : (
+            !auth.user && (
+              <Link className={buttonVariants({ size: "sm" })} href="/login">
+                Sign in as a buyer to request quotes
+              </Link>
+            )
+          )}
+        </div>
+      )}
       <ShowcaseTabs
         pitch={pitchV ? toShow(pitchV, KIND_LABEL.pitch) : null}
         factory={factoryV ? toShow(factoryV, KIND_LABEL.factory) : null}
@@ -160,6 +199,24 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                     </div>
                   ))}
                 </dl>
+              )}
+              {isBuyer && stall.status === "published" && (
+                <div className="mt-3 flex flex-wrap items-start gap-2">
+                  <RfqForm
+                    stallId={stall.id}
+                    slug={stall.slug}
+                    productId={p.id}
+                    defaultQty={p.moq}
+                    label="Quote for this product"
+                  />
+                  <form action={addToCart}>
+                    <input type="hidden" name="productId" value={p.id} />
+                    <input type="hidden" name="slug" value={stall.slug} />
+                    <Button size="sm" variant="outline">
+                      Add sample to cart
+                    </Button>
+                  </form>
+                </div>
               )}
               {p.catalogue_pdf_key && (
                 <a

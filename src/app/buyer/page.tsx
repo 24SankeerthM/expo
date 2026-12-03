@@ -74,8 +74,28 @@ async function Home() {
     supabase.rpc("search_stalls", { ...toRpcArgs(filters), p_limit: 6 }),
   ]);
 
+  const desk = [
+    ["/buyer/rfqs", "My RFQs"],
+    ["/buyer/cart", "Sample cart"],
+    ["/buyer/orders", "Sample orders"],
+    ["/buyer/visits", "Visits"],
+    ["/buyer/cards", "Visiting cards"],
+    ["/buyer/profile", "Profile"],
+    ["/buyer/privacy", "Privacy"],
+  ];
   return (
     <div className="mt-6 grid gap-10">
+      <nav className="flex flex-wrap gap-2 text-sm" aria-label="Deal desk">
+        {desk.map(([href, label]) => (
+          <Link
+            key={href}
+            href={href}
+            className="bg-muted hover:bg-muted/70 rounded-full px-3 py-1"
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
       {expo ? (
         <section className="overflow-hidden rounded-xl border">
           {expo.banner_key && (

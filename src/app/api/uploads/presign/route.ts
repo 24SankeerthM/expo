@@ -19,9 +19,12 @@ export async function POST(request: Request) {
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Bad request" }, { status: 400 });
 
-  // Exhibitors upload anything; admins only banner images.
+  // Exhibitors upload anything; admins banner images; buyers RFQ attachments (image/pdf).
   const role = profile?.role;
-  const allowed = role === "exhibitor" || (role === "admin" && parsed.data.kind === "image");
+  const allowed =
+    role === "exhibitor" ||
+    (role === "admin" && parsed.data.kind === "image") ||
+    (role === "buyer" && parsed.data.kind !== "video"); // RFQ attachments
   if (!allowed) return NextResponse.json({ error: "Not allowed to upload" }, { status: 403 });
 
   const check = validateUpload(parsed.data);

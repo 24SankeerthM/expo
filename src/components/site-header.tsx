@@ -4,6 +4,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
 import { homeFor, isRole } from "@/lib/roles";
 import { logout } from "@/app/actions";
+import { NotificationBell } from "@/components/notification-bell";
 
 async function UserNav() {
   const supabase = await createClient();
@@ -29,6 +30,7 @@ async function UserNav() {
           Dashboard
         </Link>
       )}
+      <NotificationBell />
       <form action={logout}>
         <Button variant="outline" size="sm">
           Log out

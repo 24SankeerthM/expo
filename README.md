@@ -11,7 +11,7 @@ Stack: Next.js (App Router, TS, Tailwind, shadcn/ui), Supabase, Zod, Vitest, Pla
 3. Apply migrations in order: paste each file in `supabase/migrations/` into the Supabase SQL editor
    (or run `supabase db push` with the CLI linked to your project).
 4. In Supabase Auth settings: add `http://localhost:3000/auth/callback` to Redirect URLs.
-5. Optional demo data: set `SUPABASE_SERVICE_ROLE_KEY` and `SEED_PASSWORD` in `.env.local`, then `npm run seed`.
+5. Optional demo data: set `SUPABASE_SERVICE_ROLE_KEY` and `SEED_PASSWORD` in `.env.local`, then `npm run seed`. Migrations 0001-0006 must be applied; Phase 5 notifications need the service-role key, and email needs `RESEND_API_KEY`.
    Accounts: `admin@expo.test`, `exhibitor1..3@expo.test`, `buyer1..3@expo.test`.
 6. `npm run dev` and open http://localhost:3000.
 

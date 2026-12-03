@@ -54,3 +54,17 @@ export async function fetchLiveStalls(supabase: SupabaseClient) {
   const seen = new Map(rows.map((r) => [r.stall_id as string, r.last_seen as string]));
   return cards.map((card) => ({ card, lastSeen: seen.get(card.stallId)! }));
 }
+
+/** id -> legal name via the safe public view (base `companies` is owner-only). */
+export async function companyNameMap(
+  supabase: Awaited<ReturnType<typeof import("@/lib/supabase/server").createClient>>,
+  ids: string[],
+): Promise<Record<string, string>> {
+  const uniq = [...new Set(ids)];
+  if (!uniq.length) return {};
+  const { data } = await supabase
+    .from("public_company_profiles")
+    .select("id, legal_name")
+    .in("id", uniq);
+  return Object.fromEntries((data ?? []).map((c) => [c.id as string, c.legal_name as string]));
+}
