@@ -1,0 +1,145 @@
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { createClient } from "@/lib/supabase/server";
+import { publicUrl } from "@/lib/storage/public-url";
+import type { PriceTier } from "@/lib/validation/product";
+
+type Product = {
+  id: string;
+  name: string;
+  description: string;
+  moq: number;
+  specs: Record<string, string>;
+  price_tiers: PriceTier[];
+  catalogue_pdf_key: string | null;
+  product_images: { storage_key: string; sort_order: number }[];
+};
+
+async function Content({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const supabase = await createClient();
+  const { data: stall } = await supabase
+    .from("stalls")
+    .select(
+      "id, company_id, slug, tagline, about, categories, capacity, export_ready, domestic_ready, status",
+    )
+    .eq("slug", slug)
+    .maybeSingle();
+  if (!stall) notFound();
+
+  // Owners see their draft; everyone else only gets published stalls (RLS).
+  const { data: company } = await supabase
+    .from("public_company_profiles")
+    .select("legal_name, city, state, country, is_manufacturer, kyb_status")
+    .eq("id", stall.company_id)
+    .maybeSingle();
+  const { data: products } = await supabase
+    .from("products")
+    .select(
+      "id, name, description, moq, specs, price_tiers, catalogue_pdf_key, product_images(storage_key, sort_order)",
+    )
+    .eq("stall_id", stall.id)
+    .order("created_at")
+    .returns<Product[]>();
+
+  return (
+    <main className="mx-auto max-w-4xl px-4 py-8">
+      {stall.status === "draft" && (
+        <p className="mb-4 rounded bg-amber-100 p-2 text-sm">Draft: only you can see this stall.</p>
+      )}
+      <h1 className="text-3xl font-semibold">{company?.legal_name ?? stall.slug}</h1>
+      {stall.tagline && <p className="text-muted-foreground mt-1 text-lg">{stall.tagline}</p>}
+      <div className="mt-3 flex flex-wrap gap-2 text-xs">
+        {company && <Badge>{company.is_manufacturer ? "Manufacturer" : "Trader"}</Badge>}
+        {company?.kyb_status === "verified" && <Badge>KYB verified</Badge>}
+        {stall.export_ready && <Badge>Export ready</Badge>}
+        {stall.domestic_ready && <Badge>Domestic</Badge>}
+        {company?.city && <Badge>{[company.city, company.state].filter(Boolean).join(", ")}</Badge>}
+        {stall.categories.map((c: string) => (
+          <Badge key={c}>{c}</Badge>
+        ))}
+      </div>
+      {stall.about && <p className="mt-6 whitespace-pre-line">{stall.about}</p>}
+
+      <h2 className="mt-10 text-xl font-semibold">Products</h2>
+      {(products ?? []).length === 0 && (
+        <p className="text-muted-foreground mt-2">No products yet.</p>
+      )}
+      <div className="mt-4 grid gap-6">
+        {(products ?? []).map((p) => {
+          const images = [...p.product_images].sort((a, b) => a.sort_order - b.sort_order);
+          return (
+            <article key={p.id} className="rounded-lg border p-4">
+              <h3 className="text-lg font-medium">{p.name}</h3>
+              <p className="text-muted-foreground text-sm">MOQ {p.moq}</p>
+              {images.length > 0 && (
+                <div className="mt-3 flex gap-2 overflow-x-auto">
+                  {images.map((i) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      key={i.storage_key}
+                      src={publicUrl(i.storage_key)}
+                      alt={p.name}
+                      loading="lazy"
+                      className="h-32 rounded object-cover"
+                    />
+                  ))}
+                </div>
+              )}
+              {p.description && <p className="mt-3 text-sm">{p.description}</p>}
+              {p.price_tiers.length > 0 && (
+                <table className="mt-3 text-sm">
+                  <thead>
+                    <tr>
+                      <th className="pr-6 text-left">Quantity</th>
+                      <th className="text-left">Price (Rs)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {p.price_tiers.map((t) => (
+                      <tr key={t.min_qty}>
+                        <td className="pr-6">{t.min_qty}+</td>
+                        <td>{t.price_inr}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+              {Object.keys(p.specs).length > 0 && (
+                <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 text-sm">
+                  {Object.entries(p.specs).map(([k, v]) => (
+                    <div key={k} className="contents">
+                      <dt className="text-muted-foreground">{k}</dt>
+                      <dd>{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {p.catalogue_pdf_key && (
+                <a
+                  className="mt-3 inline-block text-sm underline"
+                  href={publicUrl(p.catalogue_pdf_key)}
+                  download
+                >
+                  Download PDF catalogue
+                </a>
+              )}
+            </article>
+          );
+        })}
+      </div>
+    </main>
+  );
+}
+
+function Badge({ children }: { children: React.ReactNode }) {
+  return <span className="bg-muted rounded-full px-2.5 py-1">{children}</span>;
+}
+
+export default function StallPage({ params }: { params: Promise<{ slug: string }> }) {
+  return (
+    <Suspense fallback={<p className="p-6">Loading…</p>}>
+      <Content params={params} />
+    </Suspense>
+  );
+}
